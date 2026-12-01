@@ -8,7 +8,7 @@ import { STANDARD_FARBEN } from '../lib/types';
  * WCAG-AA-Kontraste der Design-Tokens – direkt aus src/styles.css gelesen (hell und dunkel).
  * Text: ≥ 4,5:1 · große Schrift, Rahmen, Flächen und Bedienelemente: ≥ 3:1.
  */
-const css = readFileSync(path.resolve(__dirname, '../styles.css'), 'utf8');
+const css = readFileSync(path.resolve(__dirname, '../styles.css'), 'utf8').replace(/\r\n/g, '\n');
 
 function tokensAus(block: string): Record<string, string> {
   const out: Record<string, string> = {};
