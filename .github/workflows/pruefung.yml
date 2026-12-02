@@ -1,0 +1,55 @@
+name: Prüfung
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefung:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Sicherheitsprüfung der Abhängigkeiten (bricht bei kritischen Funden ab)
+        run: npm audit --audit-level=critical
+
+      - name: Typprüfung
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Geheimnisse suchen
+        run: node scripts/geheimnis-pruefung.mjs
+
+      - name: Build (Browser-Modus)
+        run: npm run build:pages
+
+      - name: Browser für E2E installieren
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E-Tests
+        run: npm run test:e2e
+        env:
+          # leer = Playwright nutzt das mitgelieferte Chromium statt Edge
+          PW_CHANNEL: ''

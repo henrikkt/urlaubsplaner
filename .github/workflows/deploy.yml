@@ -14,7 +14,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  pruefung:
+    uses: ./.github/workflows/pruefung.yml
+
   build:
+    needs: pruefung
     runs-on: ubuntu-latest
     steps:
       - name: Code holen
@@ -30,12 +34,6 @@ jobs:
 
       - name: Abhängigkeiten installieren
         run: npm ci
-
-      - name: Sicherheitsprüfung der Abhängigkeiten (bricht bei kritischen Funden ab)
-        run: npm audit --audit-level=critical
-
-      - name: Tests
-        run: npm test
 
       - name: Pages konfigurieren
         id: pages

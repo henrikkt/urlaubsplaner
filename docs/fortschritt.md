@@ -2,15 +2,16 @@
 
 ## Stand
 
-Etappe 0, Aufgabe 0.1 ist erledigt. Nächste Aufgabe: 0.2.
+Etappe 0, Aufgaben 0.1 und 0.2 sind erledigt. Nächste Aufgabe: 1.1 (HLC).
 
 ## Erledigt
 
 - Aufgabe 0.1: Werkzeuge aus dem Audit übernommen (cross-spawn, Zeilenenden und Kontrasttest, Oxlint), `CLAUDE.md` und diese Datei angelegt. Tests, Lint, Typprüfung, Audit und `build:pages` sind grün.
+- Aufgabe 0.2: Secret-Prüfung (`scripts/geheimnis-pruefung.mjs`, Skript `pruefe:geheimnisse`, mit Test) und Workflow `.github/workflows/pruefung.yml` für Pull Requests; `deploy.yml` baut erst nach bestandener Prüfung. **Restrisiko:** Dass die Workflows auf GitHub laufen, ist unbestätigt, bis ein freigegebener Push es zeigt (lokal nur die Befehle geprüft, YAML von Hand).
 
 ## Nächster Schritt
 
-Aufgabe 0.2: Secret-Prüfung und Prüfung für Pull Requests.
+Aufgabe 1.1: HLC (Uhr für das Zusammenführen).
 
 ## Offen / Entscheidungen des Nutzers
 

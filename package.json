@@ -17,6 +17,7 @@
     "preview:pages": "vite preview --mode pages --port 4173 --strictPort",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "oxlint --deny-warnings src server e2e scripts vite.config.ts playwright.config.ts",
+    "pruefe:geheimnisse": "node scripts/geheimnis-pruefung.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
