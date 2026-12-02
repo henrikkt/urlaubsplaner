@@ -13,11 +13,12 @@ Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer u
 - Aufgabe 1.2: Plan in Einträge zerlegen und zusammensetzen (`src/sync/eintraege.ts`, `eintragSchemas.ts`) mit Tests erledigt, Personen über `aktiv` statt Löschmarke, nächster: Aufgabe 1.3.
 - Aufgabe 1.3: Regel fürs Zusammenführen (`src/sync/zusammenfuehren.ts`) mit gemeinsamen Testfällen (`zusammenfuehren-faelle.json`, später auch für die SQL-Funktion) und Eigenschaftsprüfung (200 Folgen, fester Seed) erledigt. **Etappe 1 abgeschlossen**, E2E (Gast) grün.
 - Aufgabe 2.1: Probe bestätigt PGlite für RLS-Tests (Bericht unter `.superpowers/sdd/…/task-2.1-report.md`).
-- Aufgabe 2.2: Migration `supabase/migrations/0001_grundlage.sql` (Tabellen, RLS, `sync_schreiben`, `ping`, `meine_gruppe`, `konto_loeschen`, `testgruppe_leeren`, Rolle `backup_leser`, Publication), `supabase/einrichtung.sql` (Platzhalter) und SQL-Tests mit PGlite (`supabase/tests/`, gemeinsame Merge-Fälle mit der TypeScript-Regel) erledigt.- Aufgabe 2.3 (Schritt 1 und 3): Einrichtungsanleitung `docs/supabase-einrichtung.md`, `.env.example` (ohne Werte, per `!.env.example` nicht ignoriert), Kurztest `scripts/supabase-kurztest.mjs` (Skript `supabase:kurztest`, Prüfungen a bis g, Exit 0/1/2, Exit 2 lokal geprüft), `@supabase/supabase-js` als Laufzeitabhängigkeit (noch nicht in `src/` verwendet). Das Konto test3 wird von Prüfung (g) verbraucht und muss vor einem Wiederholen neu angelegt werden.
+- Aufgabe 2.2: Migration `supabase/migrations/0001_grundlage.sql` (Tabellen, RLS, `sync_schreiben`, `ping`, `meine_gruppe`, `konto_loeschen`, `testgruppe_leeren`, Rolle `backup_leser`, Publication), `supabase/einrichtung.sql` (Platzhalter) und SQL-Tests mit PGlite (`supabase/tests/`, gemeinsame Merge-Fälle mit der TypeScript-Regel) erledigt.
+- Aufgabe 2.3 (Schritt 1 und 3): Einrichtungsanleitung `docs/supabase-einrichtung.md`, `.env.example` (ohne Werte, per `!.env.example` nicht ignoriert), Kurztest `scripts/supabase-kurztest.mjs` (Skript `supabase:kurztest`, Prüfungen a bis g, Exit 0/1/2, Exit 2 lokal geprüft), `@supabase/supabase-js` als Laufzeitabhängigkeit (noch nicht in `src/` verwendet). Das Konto test3 wird von Prüfung (g) verbraucht und muss vor einem Wiederholen neu angelegt werden.
 
 ## Nächster Schritt
 
-Aufgabe 2.3 (Schritte 2, 4 bis 6): Der Nutzer legt das Supabase-Projekt an (Anleitung folgt in `docs/supabase-einrichtung.md`); danach läuft `supabase/migrations/0001_grundlage.sql`, dann `supabase/einrichtung.sql` mit den echten Adressen (nur im Dashboard).
+Aufgabe 2.3 (Schritte 2, 4 bis 6): Die Anleitung `docs/supabase-einrichtung.md` liegt vor. Als Nächstes richtet der Eigentümer Supabase nach der Anleitung ein (Projekt, Migration, `supabase/einrichtung.sql` mit den echten Adressen nur im Dashboard) und startet dann `npm run supabase:kurztest`.
 
 ## Offen / Entscheidungen des Nutzers
 

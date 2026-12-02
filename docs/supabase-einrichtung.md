@@ -116,7 +116,7 @@ Im Hauptordner des Projekts:
 npm run supabase:kurztest
 ```
 
-Erwartet: sieben Zeilen `OK` für (a) bis (g) und am Ende „Alle Prüfungen in Ordnung.“
+Erwartet: acht Zeilen `OK` für (a) bis (h) und am Ende „Alle Prüfungen in Ordnung.“
 
 | Prüfung | Was sie zeigt |
 |---|---|
@@ -125,14 +125,15 @@ Erwartet: sieben Zeilen `OK` für (a) bis (g) und am Ende „Alle Prüfungen in 
 | (c) | Selbstregistrierung ist gesperrt |
 | (d) | test1 kann sich anmelden und ist in der Gruppe `__test__` |
 | (e) | Schreiben nur über `sync_schreiben`, test2 sieht den Eintrag, direktes Einfügen scheitert |
-| (f) | `testgruppe_leeren` räumt auf |
-| (g) | `konto_loeschen` löscht das Konto test3 wirklich |
+| (f) | test3 (in keiner Gruppe) sieht keine Gruppe und keine Einträge, Schreiben wird abgelehnt |
+| (g) | `testgruppe_leeren` räumt auf |
+| (h) | `konto_loeschen` löscht das Konto test3 wirklich |
 
 Das Skript gibt nie Adressen, Schlüssel oder Kennwörter aus. Exit-Code 0 = alles in Ordnung, 1 = mindestens ein `FEHLER`, 2 = `.env.local` fehlt oder ist unvollständig.
 
 ### Kurztest wiederholen
 
-Prüfung (g) verbraucht das Konto test3. Beim nächsten Lauf meldet das Skript (g) als `ÜBERSPRUNGEN`, alles andere läuft normal. Soll (g) wieder laufen, lege test3 neu an: Authentication, Users, Add user, dieselbe Adresse und dasselbe Kennwort wie in `.env.local`, „Auto Confirm User“ angehakt, **ohne** Gruppe.
+Prüfung (h) verbraucht das Konto test3. Beim nächsten Lauf meldet das Skript (f) und (h) als `ÜBERSPRUNGEN`, aber nur wenn die Anmeldung mit „Invalid login credentials“ scheitert. Jeder andere Anmeldefehler ist ein `FEHLER`. Alles andere läuft normal. Sollen (f) und (h) wieder laufen, lege test3 neu an: Authentication, Users, Add user, dieselbe Adresse und dasselbe Kennwort wie in `.env.local`, „Auto Confirm User“ angehakt, **ohne** Gruppe.
 
 ## Wenn etwas schiefgeht
 
