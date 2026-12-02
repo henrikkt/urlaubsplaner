@@ -28,7 +28,17 @@ Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer u
 
 ## Nächster Schritt
 
-Aufgabe 2.3 (Schritte 2, 4 bis 6): Die Anleitung `docs/supabase-einrichtung.md` liegt vor. Als Nächstes richtet der Eigentümer Supabase nach der Anleitung ein (Projekt, Migration, `supabase/einrichtung.sql` mit den echten Adressen nur im Dashboard) und startet dann `npm run supabase:kurztest`.
+Stand 02.12.2026: Etappen 0–5 fertig und reviewt, Supabase eingerichtet, Kurztest 8/8 OK, Realtime-Test grün.
+Etappe 7 entfällt bis auf den Ping (siehe unten). Nichts gepusht außer dem Backup-Repo.
+
+1. **Etappe 6 (Aufgabe 6.1):** Vorher legt der Eigentümer test3 neu an (Auto Confirm, ohne Gruppe). Dann
+   `npm run test:e2e:sync` gegen das echte Projekt. Das Gerüst (`e2e-sync/`) lief noch nie echt; die
+   wahrscheinlichen Stolperstellen stehen im Bericht `.superpowers/sdd/…/task-6.1-report.md`. Danach Screenshots
+   von Konto-Seite und Sync-Status (375/1280, hell/dunkel) prüfen, Commit „E2E: zwei Nutzer, gleichzeitig und offline“.
+2. **Etappe 8:** Abschlussreview des Branches mit Opus, danach OK des Eigentümers für Push/Merge/Deploy.
+   Für den Deploy brauchen GitHub Actions `VITE_SUPABASE_URL` und `VITE_SUPABASE_KEY` (Repo-Variablen), sonst
+   baut Pages weiter die Gast-Version.
+3. **Um den 10.12.2026:** prüfen, ob das Supabase-Projekt dank Ping noch aktiv ist, und hier eintragen.
 
 ## Offen / Entscheidungen des Nutzers
 
