@@ -32,7 +32,7 @@ Aufgabe 2.3 (Schritte 2, 4 bis 6): Die Anleitung `docs/supabase-einrichtung.md` 
 
 ## Offen / Entscheidungen des Nutzers
 
-- **Vor dem Release prüfen:** Die Datenschutz-Seite sagt „Tägliche verschlüsselte Backups in einem privaten Repository“ als Tatsache. Das stimmt erst, wenn Aufgabe 7.1 (Backup-Workflow) läuft. Der Text darf nicht vorher live gehen.
+- **Entscheidung 02.12.2026 (Eigentümer): keine Server-Backups.** Aufgabe 7.1 (age-Schlüssel, `DB_URL_BACKUP`, Wiederherstellungstest) entfällt als zu aufwendig für diese App. Das private Repo `urlaubsplaner-backup` enthält nur den täglichen Ping gegen das Pausieren (`ping.yml`, erster Lauf 02.12.2026 grün; Pause-Prüfung nach 8 Tagen offen). Der vorbereitete Backup-Workflow liegt dort in der Git-Historie. Die Datenschutz-Seite nennt keine Server-Backups mehr; Sicherung über „Backup speichern“ in der App.
 
 - Abgelehnte Zeilen im Ausgang verhindern ein sauberes Abmelden (der Ausgang wird nie leer), dann bleibt nur „Trotzdem abmelden“. Später klären, ob abgelehnte Zeilen anders behandelt werden sollen.
 

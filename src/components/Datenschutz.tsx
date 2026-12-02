@@ -100,7 +100,8 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
               <strong>Gespeichert werden deine E-Mail-Adresse und deine Plandaten</strong> bei Supabase in Frankfurt (EU).
             </li>
             <li>
-              <strong>Tägliche verschlüsselte Backups</strong> in einem privaten Repository.
+              <strong>Keine zusätzlichen Kopien auf anderen Servern.</strong> Sichern kannst du jederzeit selbst mit „Backup
+              speichern“.
             </li>
             <li>
               <strong>Keine Mails, kein Tracking.</strong> Die App verschickt nichts und zählt nichts.

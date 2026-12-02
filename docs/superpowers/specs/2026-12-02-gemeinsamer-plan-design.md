@@ -15,7 +15,7 @@ Der Urlaubsplaner ist heute eine statische PWA auf GitHub Pages. Jeder Browser h
 - Konflikte werden für jedes Feld einzeln gelöst. Gelöscht wird nur per Markierung, damit gleichzeitige Änderungen nicht verloren gehen.
 - Nach dem Login kann man die bisherigen lokalen Pläne übernehmen, ohne doppelte Einträge.
 - Ohne Login funktioniert die App weiter **genau wie heute**.
-- Tägliche, verschlüsselte Backups liegen in einem eigenen privaten Repo, und der Wiederherstellungstest ist dokumentiert.
+- ~~Tägliche, verschlüsselte Backups liegen in einem eigenen privaten Repo, und der Wiederherstellungstest ist dokumentiert.~~ Entfällt (Entscheidung des Eigentümers am 02.12.2026). Es bleibt nur der tägliche Ping gegen das Pausieren, gesichert wird über „Backup speichern“ in der App.
 - Man kann das eigene Konto löschen. Daten liegen nur in der EU, im Repo stehen keine Secrets, die CSP bleibt streng, Dependabot läuft, und `npm audit` findet nichts Kritisches.
 
 **Nicht-Ziele (Phase 1):** Konten für Vater und Freunde, ein Änderungsverlauf („wer hat was geändert“), Benachrichtigungen, Rechte innerhalb der Gruppe (beide dürfen alles), gemeinsames Bearbeiten von Fließtext Zeichen für Zeichen, eine Verknüpfung von Personen im Plan mit Konten, Änderungen am Server-Modus für das WLAN.
