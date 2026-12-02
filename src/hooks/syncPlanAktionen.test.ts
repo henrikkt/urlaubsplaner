@@ -283,3 +283,19 @@ describe('SyncPlanAktionen.abgelehnte', () => {
     expect(await a.abgelehnte()).toEqual([{ schluessel: eintragsSchluessel(zeilen[0].schreibung), grund: 'ungültig: Test' }]);
   });
 });
+
+describe('SyncPlanAktionen.ausgangAnzahl', () => {
+  it('zählt auch Änderungen, die noch nicht in der DB stehen, und getrennt die abgelehnten', async () => {
+    const { a, db } = await mitPlan();
+    const basis = await a.ausgangAnzahl();
+    a.aendere((p) => aktualisiereBlock(p, 'b1', { notiz: 'noch unterwegs' }));
+    // ohne vorher auf fertig() zu warten
+    const mitNeuem = await a.ausgangAnzahl();
+    expect(mitNeuem).toEqual({ wartend: basis.wartend + 1, abgelehnt: basis.abgelehnt });
+    const zeilen = await db.ausgang();
+    await db.markiereAbgelehnt(zeilen[0].nr!, 'ungültig: Test');
+    const danach = await a.ausgangAnzahl();
+    expect(danach.abgelehnt).toBe(basis.abgelehnt + 1);
+    expect(danach.wartend).toBe(mitNeuem.wartend - 1);
+  });
+});

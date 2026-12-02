@@ -295,6 +295,14 @@ export class SyncPlanAktionen {
   /** Zeitpunkt des letzten erfolgreichen Abgleichs aus der lokalen Datenbank */
   letzterAbgleich = async (): Promise<string | null> => (await this.db.meta()).letzterAbgleich;
 
+  /** Zählt den echten Ausgang (nach dem Schreiben aller angestoßenen Änderungen): wartend und abgelehnt */
+  ausgangAnzahl = async (): Promise<{ wartend: number; abgelehnt: number }> => {
+    await this.fertig().catch(() => undefined);
+    const zeilen = await this.db.ausgang();
+    const abgelehnt = zeilen.filter((z) => z.abgelehnt !== undefined).length;
+    return { wartend: zeilen.length - abgelehnt, abgelehnt };
+  };
+
   /** Vom Server abgelehnte Einträge im Ausgang, mit Grund (für die Detailansicht) */
   abgelehnte = async (): Promise<{ schluessel: string; grund: string }[]> =>
     (await this.db.ausgang()).flatMap((z) =>

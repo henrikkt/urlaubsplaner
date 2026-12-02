@@ -1903,7 +1903,7 @@ textarea {
   min-width: 0;
 }
 .plan-wahl select {
-  min-height: 42px;
+  min-height: 44px;
   max-width: 240px;
   font-weight: 650;
   color: var(--akzent-text);

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PlanZustand } from '../hooks/usePlan';
 import { formatDatum } from '../lib/datum';
 import { FERIEN_QUELLE } from '../lib/schulferien';
@@ -18,8 +18,31 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
   const [geloescht, setGeloescht] = useState(false);
   const browser = zustand.modus === 'browser';
   const sync = zustand.modus === 'sync';
-  const wartend = zustand.sync && 'wartend' in zustand.sync ? zustand.sync.wartend : 0;
   const [laeuft, setLaeuft] = useState(false);
+  // Echter Ausgang aus der Datenbank (null = wird noch gelesen); zählt auch Wartendes im Verzug und Abgelehntes
+  const [ausgang, setAusgang] = useState<{ wartend: number; abgelehnt: number } | null>(null);
+  const [syncHinweis, setSyncHinweis] = useState<string | null>(null);
+  const zaehle = zustand.ausgangAnzahl;
+  const zaehleRef = useRef(zaehle);
+  useEffect(() => {
+    zaehleRef.current = zaehle;
+  }, [zaehle]);
+  const wartend = ausgang?.wartend ?? 0;
+  const abgelehnt = ausgang?.abgelehnt ?? 0;
+  const ausgangOffen = wartend + abgelehnt > 0;
+
+  useEffect(() => {
+    if (!loeschDialog || !sync) return;
+    let aktuell = true;
+    setAusgang(null);
+    setSyncHinweis(null);
+    void (zaehleRef.current?.() ?? Promise.resolve({ wartend: 0, abgelehnt: 0 })).then((a) => {
+      if (aktuell) setAusgang(a);
+    });
+    return () => {
+      aktuell = false;
+    };
+  }, [loeschDialog, sync]);
 
   return (
     <section aria-labelledby="titel-datenschutz" className="text-seite">
@@ -37,7 +60,7 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
       )}
 
       <article className="karte">
-        <h2>{SYNC_VERFUEGBAR ? 'Ohne Anmeldung' : 'Deine Daten bleiben bei dir'}</h2>
+        <h2>{SYNC_VERFUEGBAR ? 'Ohne Anmeldung (Gast)' : 'Deine Daten bleiben bei dir'}</h2>
         {browser || sync ? (
           <ul>
             <li>
@@ -157,10 +180,25 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
             <p>Tipp: Speichere vorher ein Backup, dann kannst du die Daten später wieder einspielen.</p>
           </>
         )}
+        {sync && ausgang === null && <p role="status">Einen Moment, ich prüfe, ob noch etwas wartet …</p>}
         {sync && wartend > 0 && (
           <p className="hinweis hinweis-warn" role="alert">
-            <strong>Es gibt noch Änderungen, die nicht gesendet sind.</strong> Sie gehen verloren, wenn du jetzt löschst. Am besten
-            synchronisierst du erst.
+            <strong>
+              {wartend === 1 ? 'Es gibt noch eine Änderung, die nicht gesendet ist.' : `Es gibt noch ${wartend} Änderungen, die nicht gesendet sind.`}
+            </strong>{' '}
+            Sie gehen verloren, wenn du jetzt löschst. Am besten synchronisierst du erst.
+          </p>
+        )}
+        {sync && abgelehnt > 0 && (
+          <p className="hinweis hinweis-warn" role="alert">
+            {abgelehnt === 1
+              ? '1 Änderung wurde vom Server nicht angenommen und geht verloren.'
+              : `${abgelehnt} Änderungen wurden vom Server nicht angenommen und gehen verloren.`}
+          </p>
+        )}
+        {syncHinweis && (
+          <p className="hinweis hinweis-warn" role="alert">
+            {syncHinweis}
           </p>
         )}
         <div className="dialog-fuss">
@@ -174,8 +212,16 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
               disabled={laeuft}
               onClick={async () => {
                 setLaeuft(true);
+                setSyncHinweis(null);
                 try {
                   await zustand.synchronisiereJetzt?.();
+                } catch {
+                  // Meldung kommt unten aus dem erneut gelesenen Ausgang
+                }
+                try {
+                  const neu = (await zaehle?.()) ?? { wartend: 0, abgelehnt: 0 };
+                  setAusgang(neu);
+                  if (neu.wartend > 0) setSyncHinweis('Nicht alles konnte gesendet werden. Bist du online?');
                 } finally {
                   setLaeuft(false);
                 }
@@ -190,14 +236,14 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
           <button
             type="button"
             className="btn btn-gefahr"
-            disabled={laeuft}
+            disabled={laeuft || (sync && ausgang === null)}
             onClick={async () => {
               await zustand.loescheAlles();
               setLoeschDialog(false);
               setGeloescht(true);
             }}
           >
-            {sync && wartend > 0 ? 'Trotzdem löschen (Änderungen gehen verloren)' : 'Ja, alles löschen'}
+            {sync && ausgangOffen ? 'Trotzdem löschen (Änderungen gehen verloren)' : 'Ja, alles löschen'}
           </button>
         </div>
       </Dialog>

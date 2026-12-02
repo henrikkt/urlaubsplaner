@@ -3,10 +3,12 @@
  * Ist beim Build eine Supabase-Adresse gesetzt, darf die App zusätzlich genau dorthin (https und wss) verbinden.
  * Mehr braucht supabase-js nicht: Realtime läuft über WebSocket (connect-src), es gibt weder Bilder noch Worker von dort.
  */
-export function erzeugeCsp(supabaseUrl?: string): string {
+export function erzeugeCsp(supabaseUrl?: string, supabaseKey?: string): string {
   const adresse = (supabaseUrl ?? '').trim();
+  // Wie SYNC_VERFUEGBAR: nur mit Adresse UND Schlüssel gibt es Sync, sonst bleibt die CSP unverändert
+  const mitSync = adresse !== '' && (supabaseKey ?? '').trim() !== '';
   let connect = "connect-src 'self'";
-  if (adresse !== '') {
+  if (mitSync) {
     let url: URL;
     try {
       url = new URL(adresse);

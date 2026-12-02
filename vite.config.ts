@@ -58,7 +58,7 @@ export default defineConfig(({ mode }) => {
     throw new Error(`VITE_STORAGE_MODE muss "server" oder "browser" sein, nicht "${speicher}".`);
   }
   // Eine ungültige Adresse bricht den Build ab (wirft), statt eine kaputte CSP zu erzeugen
-  const csp = erzeugeCsp(env.VITE_SUPABASE_URL);
+  const csp = erzeugeCsp(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_KEY);
   const base = env.BASE_PATH ?? (mode === 'pages' ? '/urlaubsplaner/' : '/');
 
   return {

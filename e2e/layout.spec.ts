@@ -221,7 +221,7 @@ test.describe('Klickflächen und Datenschutz bei 375 px', () => {
       await page.waitForTimeout(300);
       const zuNiedrig = await page.evaluate(() => {
         const out: string[] = [];
-        for (const el of document.querySelectorAll('button, a.btn, .chip, [role="button"]')) {
+        for (const el of document.querySelectorAll('button, a.btn, .chip, select, [role="button"]')) {
           if (el.closest('.kalender, .monat, .tag-zelle') || el.classList.contains('tag')) continue;
           const r = el.getBoundingClientRect();
           if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === 'hidden') continue;

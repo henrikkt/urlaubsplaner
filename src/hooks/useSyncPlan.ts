@@ -91,6 +91,7 @@ export function useSyncPlan(o: SyncOptionen): PlanZustand {
       },
       sync: stand.sync,
       letzterAbgleich: async () => (await aktionen?.letzterAbgleich()) ?? null,
+      ausgangAnzahl: async () => (await aktionen?.ausgangAnzahl()) ?? { wartend: 0, abgelehnt: 0 },
       abgelehnte: async () => (await aktionen?.abgelehnte()) ?? [],
       synchronisiereJetzt: async () => {
         await aktionen?.synchronisiereJetzt();
