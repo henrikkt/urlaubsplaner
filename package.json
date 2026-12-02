@@ -16,11 +16,12 @@
     "build:pages": "tsc --noEmit -p tsconfig.json && vite build --mode pages",
     "preview:pages": "vite preview --mode pages --port 4173 --strictPort",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "oxlint --deny-warnings src server e2e scripts supabase/tests vite.config.ts playwright.config.ts",
+    "lint": "oxlint --deny-warnings src server e2e scripts supabase/tests e2e-sync vite.config.ts playwright.config.ts playwright.sync.config.ts",
     "pruefe:geheimnisse": "node scripts/geheimnis-pruefung.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:sync": "playwright test -c playwright.sync.config.ts",
     "fetch-holidays": "node scripts/fetch-holidays.mjs",
     "supabase:kurztest": "node scripts/supabase-kurztest.mjs"
   },

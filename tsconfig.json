@@ -16,5 +16,5 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "server", "supabase/tests", "vite.config.ts"]
+  "include": ["src", "server", "supabase/tests", "e2e-sync", "vite.config.ts", "playwright.sync.config.ts"]
 }
