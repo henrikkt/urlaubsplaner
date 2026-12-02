@@ -31,10 +31,10 @@ Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer u
 Stand 02.12.2026: Etappen 0–5 fertig und reviewt, Supabase eingerichtet, Kurztest 8/8 OK, Realtime-Test grün.
 Etappe 7 entfällt bis auf den Ping (siehe unten). Nichts gepusht außer dem Backup-Repo.
 
-1. **Etappe 6 (Aufgabe 6.1):** Vorher legt der Eigentümer test3 neu an (Auto Confirm, ohne Gruppe). Dann
-   `npm run test:e2e:sync` gegen das echte Projekt. Das Gerüst (`e2e-sync/`) lief noch nie echt; die
-   wahrscheinlichen Stolperstellen stehen im Bericht `.superpowers/sdd/…/task-6.1-report.md`. Danach Screenshots
-   von Konto-Seite und Sync-Status (375/1280, hell/dunkel) prüfen, Commit „E2E: zwei Nutzer, gleichzeitig und offline“.
+1. **Etappe 6 (Aufgabe 6.1): erledigt am 02.12.2026.** `npm run test:e2e:sync` gegen das echte Projekt: 10/10 grün
+   (8 Tests Desktop, 2 Handy, ca. 1,3 min; braucht nur test1/test2). Der einzige Fehler lag im Test selbst: Das Abwählen
+   der Vorschläge im Assistenten lief mit `.all()` ins Leere. Offen: Screenshots von Konto-Seite und Sync-Status
+   (375/1280, hell/dunkel) ansehen, gern im Abschlussreview. test3 braucht nur `supabase:kurztest`.
 2. **Etappe 8:** Abschlussreview des Branches mit Opus, danach OK des Eigentümers für Push/Merge/Deploy.
    Für den Deploy brauchen GitHub Actions `VITE_SUPABASE_URL` und `VITE_SUPABASE_KEY` (Repo-Variablen), sonst
    baut Pages weiter die Gast-Version.
