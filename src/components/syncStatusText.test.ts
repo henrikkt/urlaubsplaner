@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SyncZustand } from '../sync/syncMotor';
-import { syncAnzeige, syncHilfe, wartendeAenderungen } from './syncStatusText';
+import { syncAnzeige, syncHilfe, syncKategorie, wartendeAenderungen } from './syncStatusText';
 
 describe('syncAnzeige', () => {
   it('ordnet jeden Zustand dem festen Text zu', () => {
@@ -14,6 +14,15 @@ describe('syncAnzeige', () => {
       [{ art: 'fehler', grund: 'uhr', text: 'x', wartend: 0 }, 'Nicht synchronisiert – Details'],
     ];
     for (const [z, text] of faelle) expect(syncAnzeige(z).text).toBe(text);
+  });
+
+  it('zeigt einen lokalen Schreibfehler trotz gesundem Abgleich als nicht synchronisiert', () => {
+    const a = syncAnzeige({ art: 'synchron', letzter: '2026-12-02T10:00:00Z' }, true);
+    expect(a).toEqual({ text: 'Nicht synchronisiert – Details', ton: 'warn' });
+    expect(syncAnzeige({ art: 'laeuft' }, true).text).toBe('Nicht synchronisiert – Details');
+    expect(syncAnzeige({ art: 'offline', wartend: 1 }, true).text).toBe('Offline – 1 Änderung(en) warten');
+    expect(syncAnzeige({ art: 'fehler', grund: 'server', text: '', wartend: 0 }, true).text).toBe('Server nicht erreichbar');
+    expect(syncKategorie({ art: 'offline', wartend: 5 })).toBe('Offline');
   });
 
   it('zählt wartende Änderungen', () => {

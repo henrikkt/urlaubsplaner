@@ -29,6 +29,8 @@ export interface PlanZustand {
   /** Stößt einen Abgleich an und wartet darauf (nur im Sync-Modus) */
   synchronisiereJetzt?: () => Promise<void>;
   /** Vom Server abgelehnte Einträge mit Grund (nur im Sync-Modus) */
+  /** Zeitpunkt des letzten erfolgreichen Abgleichs (nur im Sync-Modus) */
+  letzterAbgleich?: () => Promise<string | null>;
   abgelehnte?: () => Promise<{ schluessel: string; grund: string }[]>;
   aendere: (fn: (p: Plan) => Plan) => void;
   status: SpeicherStatus;

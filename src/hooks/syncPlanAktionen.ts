@@ -292,6 +292,9 @@ export class SyncPlanAktionen {
   /** Gleicht sofort ab (für „Erst synchronisieren“ vor dem Abmelden) */
   synchronisiereJetzt = (): Promise<void> => this.motor.synchronisiereJetzt();
 
+  /** Zeitpunkt des letzten erfolgreichen Abgleichs aus der lokalen Datenbank */
+  letzterAbgleich = async (): Promise<string | null> => (await this.db.meta()).letzterAbgleich;
+
   /** Vom Server abgelehnte Einträge im Ausgang, mit Grund (für die Detailansicht) */
   abgelehnte = async (): Promise<{ schluessel: string; grund: string }[]> =>
     (await this.db.ausgang()).flatMap((z) =>

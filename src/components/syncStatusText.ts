@@ -10,7 +10,11 @@ export interface SyncAnzeige {
 }
 
 /** Fester Text je Zustand; `fehler` mit Grund `server` ist „Server nicht erreichbar“, alle anderen Gründe führen in die Details */
-export function syncAnzeige(z: SyncZustand): SyncAnzeige {
+export function syncAnzeige(z: SyncZustand, lokalerFehler = false): SyncAnzeige {
+  // Ein Schreibfehler auf diesem Gerät zählt mehr als ein gesunder Abgleich
+  if (lokalerFehler && (z.art === 'synchron' || z.art === 'laeuft')) {
+    return { text: 'Nicht synchronisiert – Details', ton: 'warn' };
+  }
   switch (z.art) {
     case 'synchron':
       return { text: 'Synchron ✓', ton: 'ok' };
@@ -42,5 +46,20 @@ export function syncHilfe(z: SyncZustand): string | null {
       return 'Deine Anmeldung ist abgelaufen. Melde dich unter „Konto“ noch einmal an, dann geht es weiter.';
     case 'abgelehnt':
       return 'Der Server hat einzelne Änderungen nicht angenommen. Deine Änderungen bleiben auf diesem Gerät gespeichert.';
+  }
+}
+
+/** Kurze Kategorie für Screenreader (ohne wechselnde Zahlen) */
+export function syncKategorie(z: SyncZustand, lokalerFehler = false): string {
+  if (lokalerFehler && (z.art === 'synchron' || z.art === 'laeuft')) return 'Nicht synchronisiert';
+  switch (z.art) {
+    case 'synchron':
+      return 'Synchron';
+    case 'laeuft':
+      return 'Wird synchronisiert';
+    case 'offline':
+      return 'Offline';
+    case 'fehler':
+      return z.grund === 'server' ? 'Server nicht erreichbar' : 'Nicht synchronisiert';
   }
 }
