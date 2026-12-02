@@ -2,7 +2,7 @@
 
 ## Stand
 
-Etappe 0, Aufgaben 0.1, 0.2, 1.1 und 1.2 sind erledigt. Nächste Aufgabe: 1.3.
+Etappe 0 und Etappe 1 (Aufgaben 0.1, 0.2, 1.1, 1.2, 1.3) sind erledigt. Nächste Aufgabe: Etappe 2, Aufgabe 2.1 (PGlite-Probe).
 
 ## Erledigt
 
@@ -10,10 +10,11 @@ Etappe 0, Aufgaben 0.1, 0.2, 1.1 und 1.2 sind erledigt. Nächste Aufgabe: 1.3.
 - Aufgabe 0.2: Secret-Prüfung (`scripts/geheimnis-pruefung.mjs`, Skript `pruefe:geheimnisse`, mit Test) und Workflow `.github/workflows/pruefung.yml` für Pull Requests; `deploy.yml` baut erst nach bestandener Prüfung. **Restrisiko:** Dass die Workflows auf GitHub laufen, ist unbestätigt, bis ein freigegebener Push es zeigt (lokal nur die Befehle geprüft, YAML von Hand).
 - Aufgabe 1.1: Hybride logische Uhr (`src/sync/hlc.ts`) mit Tests erledigt, nächster: Aufgabe 1.2.
 - Aufgabe 1.2: Plan in Einträge zerlegen und zusammensetzen (`src/sync/eintraege.ts`, `eintragSchemas.ts`) mit Tests erledigt, Personen über `aktiv` statt Löschmarke, nächster: Aufgabe 1.3.
+- Aufgabe 1.3: Regel fürs Zusammenführen (`src/sync/zusammenfuehren.ts`) mit gemeinsamen Testfällen (`zusammenfuehren-faelle.json`, später auch für die SQL-Funktion) und Eigenschaftsprüfung (200 Folgen, fester Seed) erledigt. **Etappe 1 abgeschlossen**, E2E (Gast) grün.
 
 ## Nächster Schritt
 
-Aufgabe 1.3.
+Etappe 2, Aufgabe 2.1 (PGlite-Probe).
 
 ## Offen / Entscheidungen des Nutzers
 

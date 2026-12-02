@@ -1,0 +1,657 @@
+[
+  {
+    "name": "neuer Eintrag wird aus der Schreibung angelegt",
+    "vorher": null,
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    }
+  },
+  {
+    "name": "neuer Eintrag ignoriert Felder ohne Zeitstempel",
+    "vorher": null,
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "ohne Zeit"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    }
+  },
+  {
+    "name": "Feld mit Zeitstempel ohne Wert wird null",
+    "vorher": null,
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": null
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    }
+  },
+  {
+    "name": "spaeteres Feld gewinnt",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche"
+      },
+      "zeiten": {
+        "name": "1700000000002:0000:geraetb1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000002:0000:geraetb1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    }
+  },
+  {
+    "name": "fruehere Aenderung verliert",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000005:0000:geraetb1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Seewoche"
+      },
+      "zeiten": {
+        "name": "1700000000003:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000005:0000:geraetb1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    }
+  },
+  {
+    "name": "verschiedene Felder werden beide uebernommen",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000002:0000:geraetb1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "notiz": "Wanderschuhe"
+      },
+      "zeiten": {
+        "notiz": "1700000000003:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Wanderschuhe",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000002:0000:geraetb1",
+        "notiz": "1700000000003:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    }
+  },
+  {
+    "name": "gleicher Zeitstempel aendert nichts",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Anderer Name"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    }
+  },
+  {
+    "name": "Loeschung gewinnt",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {},
+      "zeiten": {},
+      "geloescht": "1700000000002:0000:geraetb1"
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": "1700000000002:0000:geraetb1"
+    }
+  },
+  {
+    "name": "Bearbeitung nach Loeschung bleibt geloescht",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": "1700000000002:0000:geraetb1"
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche"
+      },
+      "zeiten": {
+        "name": "1700000000003:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000003:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": "1700000000002:0000:geraetb1"
+    }
+  },
+  {
+    "name": "Loeschung mit frueherem Zeitstempel als die letzte Feldaenderung bleibt geloescht",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000004:0000:geraetb1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {},
+      "zeiten": {},
+      "geloescht": "1700000000002:0000:geraeta1"
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000004:0000:geraetb1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": "1700000000002:0000:geraeta1"
+    }
+  },
+  {
+    "name": "spaetere Loeschung ersetzt fruehere",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": "1700000000002:0000:geraeta1"
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {},
+      "zeiten": {},
+      "geloescht": "1700000000006:0000:geraetb1"
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": "1700000000006:0000:geraetb1"
+    }
+  },
+  {
+    "name": "fruehere Loeschung ersetzt spaetere nicht",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": "1700000000006:0000:geraetb1"
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {},
+      "zeiten": {},
+      "geloescht": "1700000000002:0000:geraeta1"
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": "1700000000006:0000:geraetb1"
+    }
+  },
+  {
+    "name": "unbekanntes Feld bleibt erhalten",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte",
+        "farbeNeu": "koralle"
+      },
+      "zeiten": {
+        "name": "1700000000001:0000:geraeta1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1",
+        "farbeNeu": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche"
+      },
+      "zeiten": {
+        "name": "1700000000002:0000:geraetb1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Zelt mitnehmen",
+        "status_p1": "moechte",
+        "farbeNeu": "koralle"
+      },
+      "zeiten": {
+        "name": "1700000000002:0000:geraetb1",
+        "notiz": "1700000000001:0000:geraeta1",
+        "status_p1": "1700000000001:0000:geraeta1",
+        "farbeNeu": "1700000000001:0000:geraeta1"
+      },
+      "geloescht": null
+    }
+  },
+  {
+    "name": "Reihenfolge egal: A dann B (Teil 1, B auf A)",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche"
+      },
+      "zeiten": {
+        "name": "1700000000002:0000:geraetb1"
+      },
+      "geloescht": null
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Seil"
+      },
+      "zeiten": {
+        "name": "1700000000003:0000:geraeta1",
+        "notiz": "1700000000003:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Seil"
+      },
+      "zeiten": {
+        "name": "1700000000003:0000:geraeta1",
+        "notiz": "1700000000003:0000:geraeta1"
+      },
+      "geloescht": null
+    }
+  },
+  {
+    "name": "Reihenfolge egal: A dann B (Teil 2, A auf B)",
+    "vorher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Seil"
+      },
+      "zeiten": {
+        "name": "1700000000003:0000:geraeta1",
+        "notiz": "1700000000003:0000:geraeta1"
+      },
+      "geloescht": null
+    },
+    "schreibung": {
+      "gruppe_id": "gruppe-1",
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Strandwoche"
+      },
+      "zeiten": {
+        "name": "1700000000002:0000:geraetb1"
+      },
+      "geloescht": null
+    },
+    "nachher": {
+      "plan_id": "plan-alex-1",
+      "typ": "block",
+      "id": "block-sommer-1",
+      "daten": {
+        "name": "Bergwoche",
+        "notiz": "Seil"
+      },
+      "zeiten": {
+        "name": "1700000000003:0000:geraeta1",
+        "notiz": "1700000000003:0000:geraeta1"
+      },
+      "geloescht": null
+    }
+  }
+]
