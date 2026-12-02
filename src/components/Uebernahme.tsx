@@ -27,7 +27,7 @@ function Inhalt({ lokal, zustand, onFertig }: { lokal: Plan[]; zustand: PlanZust
   const [zeilen, setZeilen] = useState<UebernahmeVorschau[] | null>(null);
   useEffect(() => {
     let weg = false;
-    void (zustand.uebernahmeVorschau?.(lokal) ?? Promise.resolve([])).then((z) => !weg && setZeilen(z));
+    void (zustand.uebernahmeVorschau?.(lokal) ?? Promise.resolve([])).then((z) => !weg && setZeilen(z)).catch(() => !weg && setZeilen([]));
     return () => {
       weg = true;
     };

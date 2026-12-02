@@ -98,7 +98,8 @@ export function zerlegePlan(plan: Plan, neueId: () => string): Aenderung[] {
   return teileVon(plan, neueId).map((t) => alsNeu(plan.id, t));
 }
 
-function gleich(a: unknown, b: unknown): boolean {
+/** Tiefer Vergleich, unabhängig von der Reihenfolge der Schlüssel */
+export function gleich(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;

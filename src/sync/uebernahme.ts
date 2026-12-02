@@ -13,7 +13,7 @@
 
 import { duplizierePlan } from '../lib/plan';
 import type { Plan } from '../lib/types';
-import { zerlegePlan, type Aenderung, type Eintrag } from './eintraege';
+import { gleich, zerlegePlan, type Aenderung, type Eintrag } from './eintraege';
 
 export type Konfliktwahl = 'zusammenfuehren' | 'eigener' | 'ueberspringen';
 
@@ -101,14 +101,15 @@ export function vorschau(lokal: Plan[], gruppe: Plan[], eintraege: Eintrag[] = [
   });
 }
 
-const wert = (w: unknown) => JSON.stringify(w ?? null);
+// undefined und null gelten als gleich; Objekte unabhängig von der Schlüsselreihenfolge
+const gleicherWert = (a: unknown, b: unknown) => gleich(a ?? null, b ?? null);
 
 /** Unterscheiden sich Felder (außer der Reihenfolge) bestehender Einträge, die beide Seiten haben? */
 function weichtAb(lokal: Plan, gruppe: Plan): boolean {
   const alt = new Map(zerlegePlan(mitFestenFeiertagsIds(gruppe), () => 'unbenutzt').map((a) => [`${a.typ}|${a.id}`, a]));
   return zerlegePlan(lokal, () => 'unbenutzt').some((a) => {
     const g = alt.get(`${a.typ}|${a.id}`);
-    return g !== undefined && Object.entries(a.felder).some(([f, w]) => f !== 'pos' && wert(w) !== wert(g.felder[f]));
+    return g !== undefined && Object.entries(a.felder).some(([f, w]) => f !== 'pos' && !gleicherWert(w, g.felder[f]));
   });
 }
 
