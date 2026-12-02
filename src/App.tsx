@@ -8,6 +8,7 @@ import { exportiereBackup, ExportImport } from './components/ExportImport';
 import { HilfeSeite, MehrSeite } from './components/Hilfe';
 import { Kalender } from './components/Kalender';
 import { Konto } from './components/Konto';
+import { SyncStatus } from './components/SyncStatus';
 import { Startassistent } from './components/Startassistent';
 import { Uebersicht, VariantenUmschalter } from './components/Uebersicht';
 import { farbVariablen, Icon, type IconName } from './components/ui';
@@ -201,9 +202,13 @@ function AppInhalt({ zustand, konto }: { zustand: PlanZustand; konto: KontoAnsic
               <VariantenUmschalter plan={plan} onWahl={setVariante} />
             </div>
           )}
-          <span className={`speicher-status status-${status}`} role="status" aria-live="polite">
-            {STATUS_TEXT[status]}
-          </span>
+          {zustand.modus === 'sync' && zustand.sync ? (
+            <SyncStatus zustand={zustand} />
+          ) : (
+            <span className={`speicher-status status-${status}`} role="status" aria-live="polite">
+              {STATUS_TEXT[status]}
+            </span>
+          )}
         </header>
 
         <UpdateHinweis />

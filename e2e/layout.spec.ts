@@ -147,3 +147,34 @@ for (const breite of [320, 430, 600, 1024]) {
     });
   });
 }
+
+test.describe('Plan-Umschalter in der Kopfzeile bei 375 px', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test('Gast mit zwei Plänen: Umschalter sichtbar, mindestens 44 px, kein Überlauf', async ({ page }) => {
+    await page.goto('./');
+    await page.getByLabel('Planungsjahr').selectOption(String(jahr));
+    await page.getByRole('button', { name: 'Weiter →' }).click();
+    await page.getByRole('radio', { name: /Wir zu zweit/ }).click();
+    await page.getByLabel('Name Person 1').fill('Alex');
+    await page.getByLabel('Name Person 2').fill('Sam');
+    await page.getByRole('button', { name: 'Weiter →' }).click();
+    await page.getByRole('button', { name: 'Weiter →' }).click();
+    await page.getByRole('button', { name: 'Überspringen →' }).click();
+    await page.getByRole('button', { name: /Plan (mit \d+ (Block|Blöcken) )?anlegen/ }).click();
+    await expect(page.getByRole('heading', { name: `Urlaub ${jahr}` })).toBeVisible();
+
+    // Mit einem Plan bleibt die Kopfzeile wie bisher
+    await expect(page.getByLabel('Plan wählen')).toHaveCount(0);
+
+    await page.goto('./#/einstellungen');
+    await page.getByRole('button', { name: 'Duplizieren' }).first().click();
+    const wahl = page.getByLabel('Plan wählen');
+    await expect(wahl).toBeVisible();
+    expect((await wahl.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const ueberlauf = await page.evaluate(() => ({
+      breite: document.documentElement.scrollWidth,
+      sicht: document.documentElement.clientWidth,
+    }));
+    expect(ueberlauf.breite).toBeLessThanOrEqual(ueberlauf.sicht);
+  });
+});

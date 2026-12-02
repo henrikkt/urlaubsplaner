@@ -2772,3 +2772,65 @@ main > section {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/* ==========================================================================
+   Sync-Status in der Kopfzeile (Sync-Modus) und Plan-Umschalter
+   ========================================================================== */
+.plan-wahl select {
+  min-height: 44px;
+}
+.sync-status {
+  margin-left: auto;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--rand, currentColor);
+  border-radius: 999px;
+  background: var(--flaeche);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.sync-status-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sync-status.sync-ok {
+  color: var(--gruen);
+}
+.sync-status.sync-offline,
+.sync-status.sync-warn {
+  color: var(--orange);
+  font-weight: 600;
+}
+.sync-status.sync-fehler {
+  color: var(--rot);
+  font-weight: 600;
+}
+.sync-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  margin: 12px 0;
+}
+.sync-details dt {
+  color: var(--text-2);
+}
+.sync-details dd {
+  margin: 0;
+  font-weight: 600;
+}
+.sync-abgelehnt {
+  padding-left: 20px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 599px) {
+  .sync-status {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+}

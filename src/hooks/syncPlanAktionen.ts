@@ -9,7 +9,7 @@
 
 import { duplizierePlan, neueId } from '../lib/plan';
 import type { Plan } from '../lib/types';
-import { setzePlaeneZusammen } from '../sync/eintraege';
+import { eintragsSchluessel, setzePlaeneZusammen } from '../sync/eintraege';
 import { LokaleSyncDb } from '../sync/lokaleDb';
 import type { SyncMotor, SyncZustand } from '../sync/syncMotor';
 import type { PlanInfo, SpeicherStatus } from './usePlan';
@@ -291,6 +291,12 @@ export class SyncPlanAktionen {
 
   /** Gleicht sofort ab (für „Erst synchronisieren“ vor dem Abmelden) */
   synchronisiereJetzt = (): Promise<void> => this.motor.synchronisiereJetzt();
+
+  /** Vom Server abgelehnte Einträge im Ausgang, mit Grund (für die Detailansicht) */
+  abgelehnte = async (): Promise<{ schluessel: string; grund: string }[]> =>
+    (await this.db.ausgang()).flatMap((z) =>
+      z.abgelehnt === undefined ? [] : [{ schluessel: eintragsSchluessel(z.schreibung), grund: z.abgelehnt }],
+    );
 
   /** Löscht die lokale Datenbank dieses Kontos und meldet ab */
   loescheAlles = async (): Promise<void> => {

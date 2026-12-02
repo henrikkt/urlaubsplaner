@@ -272,3 +272,14 @@ describe('SyncPlanAktionen', () => {
     neu.schliesse();
   });
 });
+
+describe('SyncPlanAktionen.abgelehnte', () => {
+  it('nennt nur abgelehnte Ausgangszeilen mit Schlüssel und Grund', async () => {
+    const { a, db } = await mitPlan();
+    expect(await a.abgelehnte()).toEqual([]);
+    const zeilen = await db.ausgang();
+    expect(zeilen.length).toBeGreaterThan(0);
+    await db.markiereAbgelehnt(zeilen[0].nr!, 'ungültig: Test');
+    expect(await a.abgelehnte()).toEqual([{ schluessel: eintragsSchluessel(zeilen[0].schreibung), grund: 'ungültig: Test' }]);
+  });
+});
