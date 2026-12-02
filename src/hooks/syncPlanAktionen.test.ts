@@ -256,4 +256,19 @@ describe('SyncPlanAktionen', () => {
     expect(await neu.alleEintraege()).toEqual([]);
     neu.schliesse();
   });
+
+  it('beendeNachSchreiben: ausstehende Änderung landet in der DB, die Oberfläche hört nichts mehr', async () => {
+    const { a, userId } = await mitPlan();
+    const hoerer = vi.fn();
+    a.beiAenderung(hoerer);
+    a.aendere((p) => aktualisiereBlock(p, 'b1', { notiz: 'Zum Schluss' }));
+    hoerer.mockClear();
+    await a.beendeNachSchreiben();
+    expect(hoerer).not.toHaveBeenCalled();
+    const neu = await LokaleSyncDb.oeffne(userId);
+    const block = (await neu.alleEintraege()).find((e) => e.typ === 'block' && e.id === 'b1');
+    expect(block?.daten.notiz).toBe('Zum Schluss');
+    expect(await neu.ausgang()).not.toHaveLength(0);
+    neu.schliesse();
+  });
 });

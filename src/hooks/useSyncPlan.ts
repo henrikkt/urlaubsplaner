@@ -45,7 +45,7 @@ export function useSyncPlan(o: SyncOptionen): PlanZustand {
       }
       const motor = new SyncMotor({ db, transport, gruppeId });
       aktuell = new SyncPlanAktionen({ db, motor, userId, abmelden });
-      aktuell.beiAenderung(() => aktuell && setStand(aktuell.stand));
+      aktuell.beiAenderung(() => !abgebrochen && aktuell && setStand(aktuell.stand));
       aktuell.beobachte();
       await aktuell.lade();
       if (abgebrochen) return;
@@ -56,9 +56,8 @@ export function useSyncPlan(o: SyncOptionen): PlanZustand {
     })();
     return () => {
       abgebrochen = true;
-      // Erst noch ausstehende Schreibvorgänge abwarten, dann Motor stoppen und DB schließen
-      const ende = aktuell;
-      if (ende) void ende.fertig().finally(() => ende.beende());
+      // Motor und Beobachter sofort aus, DB erst nach ausstehenden Schreibvorgängen schließen
+      if (aktuell) void aktuell.beendeNachSchreiben();
       setAktionen(null);
       setStand(LEER);
     };

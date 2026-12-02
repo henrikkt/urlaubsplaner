@@ -155,6 +155,20 @@ export class SyncPlanAktionen {
     this.db.schliesse();
   }
 
+  /**
+   * Beendet beim Verlassen: Beobachter und Motor sofort aus (keine Meldungen mehr an die Oberfläche,
+   * kein zweiter Abgleich neben einer neuen Instanz), die Datenbank erst nach den ausstehenden
+   * Schreibvorgängen schließen. Was im Ausgang liegt, sendet die nächste Sitzung.
+   */
+  async beendeNachSchreiben(): Promise<void> {
+    this.abbestellen.forEach((f) => f());
+    this.abbestellen = [];
+    this.hoerer.clear();
+    this.motor.stop();
+    await this.fertig().catch(() => undefined);
+    this.beende();
+  }
+
   /** Wartet, bis alle bisher angestoßenen Schreibvorgänge samt Neuaufbau fertig sind */
   async fertig(): Promise<void> {
     let k: Promise<unknown>;
