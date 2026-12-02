@@ -155,7 +155,7 @@ eintraege(
 - **Kennwort vergessen:** Ohne Mailversand gibt es keinen Link zum Zurücksetzen. Der Eigentümer setzt im Dashboard ein neues Start-Kennwort, und die App sagt das an dieser Stelle.
 - Gegen das Durchprobieren von Kennwörtern hilft die eingebaute Begrenzung der Anmeldeversuche. Die Prüfung auf geleakte Kennwörter gibt es nur im Bezahltarif. Deshalb verlangt die App die Mindestlänge.
 - Die Sitzung wird in localStorage gespeichert und automatisch verlängert. Man bleibt also angemeldet, auch offline.
-- Der Supabase-URL und der öffentliche Schlüssel (anon/publishable) sind **keine Secrets**. Sie kommen über `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` in den Build, lokal aus `.env.local` (von Git ausgeschlossen), in GitHub Actions aus Repository-Variablen. Die Sicherheit hängt allein an RLS. Der `service_role`-Schlüssel kommt nie in die App und nie ins Repo.
+- Der Supabase-URL und der öffentliche Schlüssel (anon/publishable) sind **keine Secrets**. Sie kommen über `VITE_SUPABASE_URL` und `VITE_SUPABASE_KEY` (publishable- bzw. anon-Schlüssel) in den Build, lokal aus `.env.local` (von Git ausgeschlossen), in GitHub Actions aus Repository-Variablen. Die Sicherheit hängt allein an RLS. Der `service_role`-Schlüssel kommt nie in die App und nie ins Repo.
 
 ### 6.6 Lokale Pläne übernehmen
 
