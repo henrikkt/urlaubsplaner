@@ -52,7 +52,10 @@ function cspPlugin(csp: string): Plugin {
  * Umgebungsvariablen VITE_STORAGE_MODE und BASE_PATH haben Vorrang.
  */
 export default defineConfig(({ mode }) => {
-  const env = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
+  // .env-Dateien werden bewusst NICHT automatisch geladen (envDir: false): Gast-Builds und Gast-E2E
+  // bleiben so immer ohne Supabase, auch wenn lokal eine .env.local liegt. Sync-Builds bekommen die
+  // Variablen ausdrücklich über die Umgebung (npm run dev:sync / build:sync, Sync-E2E, CI).
+  const env = { ...loadEnv(mode, false, ''), ...process.env };
   const speicher = env.VITE_STORAGE_MODE ?? (mode === 'server' ? 'server' : 'browser');
   if (speicher !== 'server' && speicher !== 'browser') {
     throw new Error(`VITE_STORAGE_MODE muss "server" oder "browser" sein, nicht "${speicher}".`);
@@ -63,6 +66,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base,
+    envDir: false,
     plugins: [
       react(),
       cspPlugin(csp),

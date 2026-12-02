@@ -15,6 +15,9 @@ Das Repo ist **öffentlich**. Code, Kommentare und Oberflächentexte sind deutsc
 - `npm run typecheck`, `npm run lint` (Oxlint), `npm test` (Vitest)
 - `npm run build:pages` – Build für GitHub Pages
 - `npm run test:e2e` – Playwright mit Edge; vorher **immer** `npm run build:pages`, Port 4173 muss frei sein
+- Vite lädt **keine** `.env`-Dateien (`envDir: false`): `build:pages` und Gast-E2E sind immer ohne Supabase.
+  Mit Supabase: `npm run dev:sync`, `npm run build:sync` (nach `dist-sync/`), `npm run test:e2e:sync` (Port 4174),
+  `npm run supabase:kurztest` – alle lesen `.env.local` ausdrücklich.
 
 ## Laufwerksbuchstabe (wichtig)
 
