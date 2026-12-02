@@ -193,7 +193,7 @@ export class KontoDienst implements KontoAktionen {
           const aktuell = this.z;
           if (aktuell.art !== 'angemeldet' || aktuell.userId !== sitzung.user.id || this.offline) {
             // Kein await auf Supabase im Rückruf (Sperre): erst nach dem Rückruf nachladen
-            setTimeout(() => void this.uebernimm(client, sitzung.user).catch(() => undefined), 0);
+            setTimeout(() => !this.abmeldend && void this.uebernimm(client, sitzung.user).catch(() => undefined), 0);
           } else if (ereignis === 'USER_UPDATED') {
             this.setze({ ...aktuell, email: sitzung.user.email ?? aktuell.email, startKennwort: startKennwort(sitzung.user) });
           }
