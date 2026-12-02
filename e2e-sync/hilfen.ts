@@ -89,7 +89,11 @@ export async function assistent(page: Page, planName: string): Promise<void> {
 
   await page.getByRole('button', { name: 'Überspringen →' }).click();
   await expect(page.getByRole('heading', { name: `Vorschläge für ${JAHR}` })).toBeVisible();
-  for (const kasten of await page.locator('.vorschlag input:checked').all()) await kasten.uncheck();
+  // Immer den ersten angehakten Kasten abwählen: `.all()` liefert nth(i)-Locatoren, die nach jedem
+  // Abwählen auf ein anderes (oder gar kein) Element zeigen würden
+  const angehakt = page.locator('.vorschlag input:checked');
+  for (let i = 0; i < 50 && (await angehakt.count()) > 0; i++) await angehakt.first().uncheck();
+  await expect(angehakt).toHaveCount(0);
   await page.getByRole('button', { name: 'Plan anlegen', exact: true }).click();
   await expect(page.locator('.plan-titel')).toHaveText(planName);
 }
