@@ -303,6 +303,12 @@ describe('loescheKonto', () => {
     expect(b.dienst.zustand.art).toBe('angemeldet');
   });
 
+  it('ein zerlegtes Ö (NFD) zählt als LÖSCHEN', async () => {
+    const b = await angemeldet();
+    expect(await b.dienst.loescheKonto('LÖSCHEN'.normalize('NFD'))).toBeNull();
+    expect(aufrufe(b)).toHaveLength(1);
+  });
+
   it('bei Erfolg: Datenbank gelöscht, Merkzettel leer, signOut lokal, Gast', async () => {
     const b = await angemeldet();
     expect(b.speicher.has('urlaubsplaner-gruppe-u-alex')).toBe(true);

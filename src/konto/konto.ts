@@ -119,6 +119,8 @@ function kennwortFehlerText(fehler: unknown, online: boolean): string {
 
 /** Das Wort, das man zum Löschen des Kontos eintippen muss */
 export const LOESCH_WORT = 'LÖSCHEN';
+/** Bestätigung prüfen; NFC, damit ein zerlegtes Ö (manche Tastaturen) auch zählt */
+export const istLoeschWort = (s: string): boolean => s.normalize('NFC') === LOESCH_WORT;
 
 function loeschFehlerText(fehler: unknown, online: boolean): string {
   if (!online || istNetzFehler(fehler)) return 'Zum Löschen brauchst du Internet.';
@@ -350,7 +352,7 @@ export class KontoDienst implements KontoAktionen {
   async loescheKonto(bestaetigung: string): Promise<string | null> {
     const vorher = this.z;
     if (vorher.art !== 'angemeldet') return 'Dafür musst du angemeldet sein.';
-    if (bestaetigung !== LOESCH_WORT) return `Bitte tippe zur Sicherheit ${LOESCH_WORT} ein.`;
+    if (!istLoeschWort(bestaetigung)) return `Bitte tippe zur Sicherheit ${LOESCH_WORT} ein.`;
 
     // Während des Löschens keine Rückrufe des Clients (SIGNED_OUT) verarbeiten
     this.abmeldend = true;

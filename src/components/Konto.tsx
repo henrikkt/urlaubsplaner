@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { PlanZustand } from '../hooks/usePlan';
-import { LOESCH_WORT, MIN_KENNWORT, type KontoAnsicht } from '../konto/konto';
+import { istLoeschWort, LOESCH_WORT, MIN_KENNWORT, type KontoAnsicht } from '../konto/konto';
 import { exportiereBackup } from './ExportImport';
 import { Dialog } from './ui';
 
@@ -219,7 +219,7 @@ function KontoLoeschen({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZ
 
   const loeschen = async (e: FormEvent) => {
     e.preventDefault();
-    if (eingabe !== LOESCH_WORT) return;
+    if (!istLoeschWort(eingabe)) return;
     setLaeuft(true);
     setFehler(null);
     const ergebnis = await konto.loescheKonto(eingabe);
@@ -278,7 +278,7 @@ function KontoLoeschen({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZ
             <button type="button" className="btn" disabled={laeuft} onClick={schliessen}>
               Abbrechen
             </button>
-            <button type="submit" className="btn btn-gefahr" disabled={laeuft || eingabe !== LOESCH_WORT}>
+            <button type="submit" className="btn btn-gefahr" disabled={laeuft || !istLoeschWort(eingabe)}>
               {laeuft ? 'Einen Moment …' : 'Konto endgültig löschen'}
             </button>
           </div>
