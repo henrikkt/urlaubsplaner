@@ -193,6 +193,35 @@ describe('LokaleSyncDb', () => {
     neu.schliesse();
   });
 
+  it('loesche wartet nicht auf andere offene Verbindungen (anderer Tab)', async () => {
+    const user = neueUser();
+    const tabA = await LokaleSyncDb.oeffne(user);
+    await tabA.wendeAn([schreibung('p1', 'Alex', 1)], true);
+    await LokaleSyncDb.loesche(user); // tabA ist noch offen und gibt die DB frei
+    const neu = await LokaleSyncDb.oeffne(user);
+    expect(await neu.alleEintraege()).toEqual([]);
+    neu.schliesse();
+  });
+
+  it('gleicher Schlüssel zweimal in einem Aufruf: die zweite Schreibung baut auf der ersten auf', async () => {
+    const db = await LokaleSyncDb.oeffne(neueUser());
+    await db.wendeAn([schreibung('p1', 'Alex', 2), schreibung('p1', 'Sam', 1)], true);
+    const [e] = await db.alleEintraege();
+    expect(e.daten.name).toBe('Alex');
+    expect(await db.ausgang()).toHaveLength(2);
+    db.schliesse();
+  });
+
+  it('markiereAbgelehnt mit unbekannter Nummer ändert nichts', async () => {
+    const db = await LokaleSyncDb.oeffne(neueUser());
+    await db.wendeAn([schreibung('p1', 'Alex', 1)], true);
+    await db.markiereAbgelehnt(999, 'Grund');
+    const ausgang = await db.ausgang();
+    expect(ausgang).toHaveLength(1);
+    expect(ausgang[0].abgelehnt).toBeUndefined();
+    db.schliesse();
+  });
+
   it('trennt zwei Nutzer voneinander', async () => {
     const a = await LokaleSyncDb.oeffne(neueUser());
     const b = await LokaleSyncDb.oeffne(neueUser());

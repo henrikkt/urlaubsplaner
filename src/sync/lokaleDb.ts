@@ -68,10 +68,10 @@ function pruefeMeta(roh: unknown): { meta: SyncMeta; geaendert: boolean } {
   const meta: SyncMeta = {
     geraet,
     hlc: hlcOk ? (r.hlc as HlcZustand) : { ms: 0, zaehler: 0, geraet },
-    merkpunkt: typeof r.merkpunkt === 'number' && Number.isFinite(r.merkpunkt) ? r.merkpunkt : 0,
+    merkpunkt: Number.isSafeInteger(r.merkpunkt) && (r.merkpunkt as number) >= 0 ? (r.merkpunkt as number) : 0,
     gruppeId: typeof r.gruppeId === 'string' ? r.gruppeId : null,
     aktiverPlanId: typeof r.aktiverPlanId === 'string' ? r.aktiverPlanId : null,
-    ansicht: typeof r.ansicht === 'object' && r.ansicht !== null ? r.ansicht : {},
+    ansicht: typeof r.ansicht === 'object' && r.ansicht !== null && !Array.isArray(r.ansicht) ? r.ansicht : {},
     letzterAbgleich: typeof r.letzterAbgleich === 'string' ? r.letzterAbgleich : null,
   };
   return { meta, geaendert: !(geraetOk && hlcOk) || roh === undefined };
@@ -89,7 +89,11 @@ export class LokaleSyncDb {
         db.createObjectStore('ausgang', { keyPath: 'nr', autoIncrement: true });
         db.createObjectStore('meta');
       };
-      a.onsuccess = () => ok(new LokaleSyncDb(a.result));
+      a.onsuccess = () => {
+        // Löscht ein anderer Tab die DB (Abmelden, Konto löschen), gibt dieser Tab sie sofort frei
+        a.result.onversionchange = () => a.result.close();
+        ok(new LokaleSyncDb(a.result));
+      };
       a.onerror = () => fehler(a.error);
     });
   }
@@ -176,7 +180,7 @@ export class LokaleSyncDb {
       const a = indexedDB.deleteDatabase(dbName(userId));
       a.onsuccess = () => ok();
       a.onerror = () => fehler(a.error);
-      a.onblocked = () => fehler(new Error('Die lokale Datenbank ist noch geöffnet.'));
+      // onblocked: offene Verbindungen schließen sich über onversionchange, danach folgt onsuccess
     });
   }
 }
