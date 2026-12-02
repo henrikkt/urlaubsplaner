@@ -16,7 +16,7 @@
     "build:pages": "tsc --noEmit -p tsconfig.json && vite build --mode pages",
     "preview:pages": "vite preview --mode pages --port 4173 --strictPort",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "oxlint --deny-warnings src server e2e scripts vite.config.ts playwright.config.ts",
+    "lint": "oxlint --deny-warnings src server e2e scripts supabase/tests vite.config.ts playwright.config.ts",
     "pruefe:geheimnisse": "node scripts/geheimnis-pruefung.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -31,6 +31,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "^1.65.1",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",

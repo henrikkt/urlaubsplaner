@@ -2,7 +2,8 @@
 
 ## Stand
 
-Etappe 0 und Etappe 1 (Aufgaben 0.1, 0.2, 1.1, 1.2, 1.3) sind erledigt. Nächste Aufgabe: Etappe 2, Aufgabe 2.1 (PGlite-Probe).
+Etappe 0 und Etappe 1 sowie Aufgaben 2.1 und 2.2 sind erledigt. Nächste Aufgabe: 2.3 (der Nutzer richtet Supabase ein).
+Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer und Publication, SQL-Tests in 2.2 laufen mit PGlite (Bericht: `.superpowers/sdd/2026-12-02-gemeinsamer-plan/task-2.1-report.md`).
 
 ## Erledigt
 
@@ -11,10 +12,12 @@ Etappe 0 und Etappe 1 (Aufgaben 0.1, 0.2, 1.1, 1.2, 1.3) sind erledigt. Nächste
 - Aufgabe 1.1: Hybride logische Uhr (`src/sync/hlc.ts`) mit Tests erledigt, nächster: Aufgabe 1.2.
 - Aufgabe 1.2: Plan in Einträge zerlegen und zusammensetzen (`src/sync/eintraege.ts`, `eintragSchemas.ts`) mit Tests erledigt, Personen über `aktiv` statt Löschmarke, nächster: Aufgabe 1.3.
 - Aufgabe 1.3: Regel fürs Zusammenführen (`src/sync/zusammenfuehren.ts`) mit gemeinsamen Testfällen (`zusammenfuehren-faelle.json`, später auch für die SQL-Funktion) und Eigenschaftsprüfung (200 Folgen, fester Seed) erledigt. **Etappe 1 abgeschlossen**, E2E (Gast) grün.
+- Aufgabe 2.1: Probe bestätigt PGlite für RLS-Tests (Bericht unter `.superpowers/sdd/…/task-2.1-report.md`).
+- Aufgabe 2.2: Migration `supabase/migrations/0001_grundlage.sql` (Tabellen, RLS, `sync_schreiben`, `ping`, `meine_gruppe`, `konto_loeschen`, `testgruppe_leeren`, Rolle `backup_leser`, Publication), `supabase/einrichtung.sql` (Platzhalter) und SQL-Tests mit PGlite (`supabase/tests/`, gemeinsame Merge-Fälle mit der TypeScript-Regel) erledigt.
 
 ## Nächster Schritt
 
-Etappe 2, Aufgabe 2.1 (PGlite-Probe).
+Aufgabe 2.3: Der Nutzer legt das Supabase-Projekt an (Anleitung folgt in `docs/supabase-einrichtung.md`); danach läuft `supabase/migrations/0001_grundlage.sql`, dann `supabase/einrichtung.sql` mit den echten Adressen (nur im Dashboard).
 
 ## Offen / Entscheidungen des Nutzers
 
