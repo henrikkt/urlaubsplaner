@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aktualisiereBlock, setzeBlockStatus } from '../lib/plan';
 import { IMMER, type Plan } from '../lib/types';
 import { testplan } from '../test/testplan';
-import { setzePlaeneZusammen, zerlegePlan } from './eintraege';
+import { eintragsSchluessel, setzePlaeneZusammen, zerlegePlan } from './eintraege';
 import { LokaleSyncDb } from './lokaleDb';
 import { SyncMotor, type SyncZustand } from './syncMotor';
 import { SpeicherServer, type SyncTransport } from './transport';
@@ -46,6 +46,14 @@ async function planVon(g: Geraet): Promise<Plan> {
 async function vorspulen(ms: number): Promise<void> {
   await vi.advanceTimersByTimeAsync(ms);
   for (let i = 0; i < 200; i++) await new Promise((ok) => setImmediate(ok));
+}
+
+/** Beide Geräte müssen exakt dieselben Einträge haben (inklusive Zeitstempel) */
+async function pruefeGleich(...geraete: Geraet[]): Promise<void> {
+  const stand = async (g: Geraet) =>
+    (await g.db.alleEintraege()).sort((x, y) => eintragsSchluessel(x).localeCompare(eintragsSchluessel(y)));
+  const erster = await stand(geraete[0]);
+  for (const g of geraete.slice(1)) expect(await stand(g)).toEqual(erster);
 }
 
 const block = (p: Plan, id: string) => p.bloecke.find((b) => b.id === id)!;
@@ -104,6 +112,7 @@ describe('SyncMotor', () => {
       expect(b1.notiz).toBe('Strandkorb mieten');
       expect(b1.status.p2).toBe('Beantragt');
     }
+    await pruefeGleich(a, b);
   });
 
   it('gleiches Feld: der spaetere gewinnt auf beiden Geraeten', async () => {
@@ -121,6 +130,7 @@ describe('SyncMotor', () => {
     await a.motor.synchronisiereJetzt();
     await b.motor.synchronisiereJetzt();
     for (const g of [a, b]) expect(block(await planVon(g), 'b1').notiz).toBe('von Alex');
+    await pruefeGleich(a, b);
   });
 
   it('offline: Änderungen und Löschen warten, danach sind beide Stände gleich', async () => {
@@ -150,6 +160,7 @@ describe('SyncMotor', () => {
     const pa = await planVon(a);
     const pb = await planVon(b);
     expect(pa).toEqual(pb);
+    await pruefeGleich(a, b);
     expect(pa.bloecke.some((x) => x.id === 'b3')).toBe(false);
     expect(block(pa, 'b1').notiz).toBe('offline');
     expect(block(pa, 'b2').notiz).toBe('von A');
@@ -258,6 +269,35 @@ describe('SyncMotor', () => {
     for (const e of server.eintraegeVon(GRUPPE)) {
       for (const h of Object.values(e.zeiten)) expect(Number(h.slice(0, 13))).toBeLessThanOrEqual(zeit + 1000);
     }
+    // Lokal stehen dieselben Zeitstempel wie auf dem Server (keine Zukunftswerte mehr)
+    await pruefeGleich(a, b);
+    const serverStand = server
+      .eintraegeVon(GRUPPE)
+      .map(({ seq: _seq, ...e }) => e)
+      .sort((x, y) => eintragsSchluessel(x).localeCompare(eintragsSchluessel(y)));
+    const bStand = (await b.db.alleEintraege()).sort((x, y) => eintragsSchluessel(x).localeCompare(eintragsSchluessel(y)));
+    expect(bStand).toEqual(serverStand);
+
+    // A ändert später dasselbe Feld, B muss den Wert von A übernehmen
+    vergeht();
+    const aPlan = await planVon(a);
+    await a.motor.aendere(aPlan, aktualisiereBlock(aPlan, 'b1', { notiz: 'von Alex später' }));
+    await a.motor.synchronisiereJetzt();
+    await b.motor.synchronisiereJetzt();
+    expect(block(await planVon(b), 'b1').notiz).toBe('von Alex später');
+    await pruefeGleich(a, b);
+
+    // Der Versatz zum Server ist bekannt: eine neue Änderung von B wird beim ersten Versuch angenommen
+    vergeht();
+    schreibe.mockClear();
+    const bPlan = await planVon(b);
+    await b.motor.aendere(bPlan, aktualisiereBlock(bPlan, 'b2', { notiz: 'von Sam' }));
+    await b.motor.synchronisiereJetzt();
+    expect(schreibe).toHaveBeenCalledTimes(1);
+    expect((await b.db.ausgang())).toHaveLength(0);
+    await a.motor.synchronisiereJetzt();
+    expect(block(await planVon(a), 'b2').notiz).toBe('von Sam');
+    await pruefeGleich(a, b);
   });
 
   it('1200 Aenderungen gehen in drei Sendepaketen', async () => {

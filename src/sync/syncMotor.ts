@@ -6,7 +6,7 @@ import { neueId } from '../lib/plan';
 import type { Plan } from '../lib/types';
 import { diffPlan, eintragsSchluessel, zerlegePlan, type Aenderung, type Eintrag } from './eintraege';
 import { eintragIdSchemas, eintragSchemas } from './eintragSchemas';
-import { empfange, tick, type Hlc, type HlcZustand } from './hlc';
+import { empfange, hlcMs, tick, type Hlc } from './hlc';
 import type { AusgangsEintrag, LokaleSyncDb } from './lokaleDb';
 import { GRUND_ZUKUNFT, TransportFehler, type SyncTransport } from './transport';
 import { fuehreZusammen, type Schreibung } from './zusammenfuehren';
@@ -24,6 +24,8 @@ const TAKT_MS = 60_000;
 const WARTEZEIT_START_MS = 2000;
 const WARTEZEIT_MAX_MS = 60_000;
 const UHR_TOLERANZ_MS = 5 * 60_000;
+const VERSATZ_SCHWELLE_MS = 1000;
+const TAG_MS = 86_400_000;
 const KANAL = 'urlaubsplaner-sync';
 
 const istSichtbar = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
@@ -172,6 +174,7 @@ export class SyncMotor {
       this.schreibeLokal([{ plan_id: planId, typ: 'plan', id: planId, felder: {}, loeschen: true }]),
     );
     this.meldeDaten(true);
+    await this.setzeRuhezustand();
     this.anstossen();
   }
 
@@ -182,8 +185,9 @@ export class SyncMotor {
   private async schreibeLokal(aenderungen: Aenderung[]): Promise<void> {
     const meta = await this.db.meta();
     let z = meta.hlc;
+    const jetztServer = this.jetzt() + meta.serverVersatz;
     const schreibungen: Schreibung[] = aenderungen.map((a) => {
-      const t = tick(z, this.jetzt());
+      const t = tick(z, jetztServer);
       z = t.z;
       return {
         gruppe_id: this.gruppeId,
@@ -282,8 +286,14 @@ export class SyncMotor {
       const paket = offen.slice(0, SENDE_PAKET);
       const antwort = await this.transport.schreibe(paket.map((z) => z.schreibung));
       await this.sperre(async () => {
+        // Versatz zur Serverzeit lernen; alle neuen Zeitstempel richten sich danach (nie in der Zukunft)
         const meta = await this.db.meta();
-        await this.db.setzeMeta({ hlc: empfange(meta.hlc, antwort.serverzeit, this.jetzt()) });
+        const gelernt = antwort.serverzeit - this.jetzt();
+        const versatz = Math.abs(gelernt - meta.serverVersatz) > VERSATZ_SCHWELLE_MS ? gelernt : meta.serverVersatz;
+        await this.db.setzeMeta({
+          serverVersatz: versatz,
+          hlc: empfange(meta.hlc, antwort.serverzeit, this.jetzt() + versatz),
+        });
       });
 
       const abweichung = Math.abs(antwort.serverzeit - this.jetzt());
@@ -307,22 +317,33 @@ export class SyncMotor {
     }
   }
 
-  /** Einmal mit frischen Zeitstempeln (ab Serverzeit) erneut senden, sonst als abgelehnt markieren */
+  /**
+   * Zeitstempel lagen mehr als 24 h in der Zukunft. Die Uhr wird auf die Serverzeit gesetzt, aber nie
+   * unter einen Zeitstempel, den der Server schon angenommen hat. Die Zeilen gehen einmal mit neuen
+   * Zeitstempeln erneut raus. Nach der Annahme werden auch die lokalen Einträge umgestempelt: Der Server
+   * hat die alten Zeitstempel abgelehnt, also hat kein anderes Gerät sie je gesehen.
+   */
   private async wiederholeWegenUhr(zeilen: AusgangsEintrag[], serverzeit: number): Promise<void> {
     const neu = await this.sperre(async () => {
       const meta = await this.db.meta();
-      let z: HlcZustand = { ms: serverzeit, zaehler: 0, geraet: meta.geraet };
+      const grenze = serverzeit + TAG_MS;
+      let hoechster: Hlc | null = null;
+      for (const e of await this.db.alleEintraege()) {
+        for (const h of [...Object.values(e.zeiten), ...(e.geloescht ? [e.geloescht] : [])]) {
+          if (hlcMs(h) <= grenze && (hoechster === null || h > hoechster)) hoechster = h;
+        }
+      }
+      let z = empfange({ ms: 0, zaehler: 0, geraet: meta.geraet }, hoechster ?? serverzeit, serverzeit);
       const liste = zeilen.map((zeile) => {
         const t = tick(z, serverzeit);
         z = t.z;
         const s = zeile.schreibung;
-        const stempel = (h: Hlc | null): Hlc | null => (h === null ? null : t.hlc);
         const schreibung: Schreibung = {
           ...s,
           zeiten: Object.fromEntries(Object.keys(s.zeiten).map((f) => [f, t.hlc])),
-          geloescht: stempel(s.geloescht),
+          geloescht: s.geloescht === null ? null : t.hlc,
         };
-        return { nr: zeile.nr as number, s: schreibung };
+        return { nr: zeile.nr as number, alt: s, s: schreibung };
       });
       await this.db.setzeMeta({ hlc: z });
       return liste;
@@ -331,10 +352,7 @@ export class SyncMotor {
     const grund = new Map(antwort.abgelehnt.map((a) => [a.index, a.grund]));
     const angenommen = neu.filter((_, i) => !grund.has(i));
     await this.db.entferneAusAusgang(angenommen.map((x) => x.nr));
-    await this.db.wendeAn(
-      angenommen.map((x) => x.s),
-      false,
-    );
+    await this.db.ueberschreibeZeiten(angenommen.map((x) => ({ alt: x.alt, neu: x.s })));
     for (const [i, x] of neu.entries()) {
       const g = grund.get(i);
       if (g !== undefined) await this.db.markiereAbgelehnt(x.nr, g);
@@ -371,7 +389,7 @@ export class SyncMotor {
         const jetztMeta = await this.db.meta();
         await this.db.setzeMeta({
           merkpunkt: seqMax,
-          hlc: fremd ? empfange(jetztMeta.hlc, fremd, this.jetzt()) : jetztMeta.hlc,
+          hlc: fremd ? empfange(jetztMeta.hlc, fremd, this.jetzt() + jetztMeta.serverVersatz) : jetztMeta.hlc,
         });
       });
       this.meldeDaten(false);

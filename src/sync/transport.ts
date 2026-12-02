@@ -18,7 +18,12 @@ export interface SyncTransport {
   beiAenderung(gruppeId: string, fn: () => void): () => void;
 }
 
-/** Fehler des Transports, getrennt nach Art (der Motor setzt daraus den Zustand) */
+/**
+ * Fehler des Transports, getrennt nach Art (der Motor setzt daraus den Zustand).
+ * Jeder Transport MUSS Netzfehler (kein Netz, Zeitüberschreitung, fetch-Fehler) als
+ * `TransportFehler('offline')` und 401/JWT-Fehler als `TransportFehler('anmeldung')` werfen,
+ * alles andere als `'server'`. Andere Fehlerarten zeigt der Motor nur als Serverfehler.
+ */
 export class TransportFehler extends Error {
   constructor(
     readonly art: 'offline' | 'anmeldung' | 'server',

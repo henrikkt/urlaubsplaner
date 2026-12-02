@@ -247,4 +247,32 @@ describe('LokaleSyncDb', () => {
     ]);
     db.schliesse();
   });
+
+  it('ueberschreibeZeiten ersetzt nur Zeitstempel, die noch dem alten Stand entsprechen', async () => {
+    const db = await LokaleSyncDb.oeffne(neueUser());
+    const alt: Schreibung = {
+      ...schreibung('p1', 'Alex', 9000),
+      daten: { name: 'Alex', farbe: '#112233' },
+      zeiten: { name: hlc(9000), farbe: hlc(9000) },
+    };
+    await db.wendeAn([alt], false);
+    // Das Feld „farbe“ wurde inzwischen neuer überschrieben
+    await db.wendeAn([{ ...schreibung('p1', 'x', 1), daten: { farbe: '#445566' }, zeiten: { farbe: hlc(9500) } }], false);
+    const neu: Schreibung = { ...alt, zeiten: { name: hlc(100), farbe: hlc(100) } };
+    await db.ueberschreibeZeiten([{ alt, neu }]);
+    const [e] = await db.alleEintraege();
+    expect(e.zeiten).toEqual({ name: hlc(100), farbe: hlc(9500) });
+    expect(e.daten).toEqual({ name: 'Alex', farbe: '#445566' });
+    db.schliesse();
+  });
+
+  it('meta führt serverVersatz mit Standard 0 und prüft ihn', async () => {
+    const db = await LokaleSyncDb.oeffne(neueUser());
+    expect((await db.meta()).serverVersatz).toBe(0);
+    await db.setzeMeta({ serverVersatz: -7_200_000 });
+    expect((await db.meta()).serverVersatz).toBe(-7_200_000);
+    await db.setzeMeta({ serverVersatz: 1.5 });
+    expect((await db.meta()).serverVersatz).toBe(0);
+    db.schliesse();
+  });
 });

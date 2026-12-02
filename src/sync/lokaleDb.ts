@@ -20,6 +20,8 @@ export interface SyncMeta {
   aktiverPlanId: string | null;
   ansicht: Record<string, { aktiveVariante?: string }>;
   letzterAbgleich: string | null;
+  /** Serverzeit minus Geräteuhr in ms (zuletzt gelernt); 0, solange unbekannt */
+  serverVersatz: number;
 }
 
 const DB_VERSION = 1;
@@ -73,6 +75,7 @@ function pruefeMeta(roh: unknown): { meta: SyncMeta; geaendert: boolean } {
     aktiverPlanId: typeof r.aktiverPlanId === 'string' ? r.aktiverPlanId : null,
     ansicht: typeof r.ansicht === 'object' && r.ansicht !== null && !Array.isArray(r.ansicht) ? r.ansicht : {},
     letzterAbgleich: typeof r.letzterAbgleich === 'string' ? r.letzterAbgleich : null,
+    serverVersatz: Number.isSafeInteger(r.serverVersatz) ? (r.serverVersatz as number) : 0,
   };
   return { meta, geaendert: !(geraetOk && hlcOk) || roh === undefined };
 }
@@ -137,6 +140,31 @@ export class LokaleSyncDb {
       }
       await ende.catch(() => undefined);
       throw fehler;
+    }
+    await ende;
+  }
+
+  /**
+   * Ersetzt Zeitstempel eines erneut gesendeten Eintrags durch die neuen (nach einer Uhrkorrektur).
+   * Ein Feld wird nur geändert, wenn sein lokaler Zeitstempel noch dem alten gesendeten entspricht;
+   * zwischenzeitlich neuere Werte bleiben. Alles in einer Transaktion.
+   */
+  async ueberschreibeZeiten(paare: { alt: Schreibung; neu: Schreibung }[]): Promise<void> {
+    const tx = this.db.transaction('eintraege', 'readwrite');
+    const ende = transaktionEnde(tx);
+    const store = tx.objectStore('eintraege');
+    for (const { alt, neu } of paare) {
+      const schluessel = eintragsSchluessel(alt);
+      const e = (await anfrage(store.get(schluessel))) as Eintrag | undefined;
+      if (!e) continue;
+      for (const [feld, zeit] of Object.entries(alt.zeiten)) {
+        if (e.zeiten[feld] === zeit && neu.zeiten[feld] !== undefined) {
+          e.zeiten[feld] = neu.zeiten[feld];
+          e.daten[feld] = neu.daten[feld] ?? null;
+        }
+      }
+      if (alt.geloescht !== null && e.geloescht === alt.geloescht && neu.geloescht !== null) e.geloescht = neu.geloescht;
+      store.put(e, schluessel);
     }
     await ende;
   }
