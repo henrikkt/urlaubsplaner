@@ -153,18 +153,28 @@ export class LokaleSyncDb {
     const tx = this.db.transaction('eintraege', 'readwrite');
     const ende = transaktionEnde(tx);
     const store = tx.objectStore('eintraege');
-    for (const { alt, neu } of paare) {
-      const schluessel = eintragsSchluessel(alt);
-      const e = (await anfrage(store.get(schluessel))) as Eintrag | undefined;
-      if (!e) continue;
-      for (const [feld, zeit] of Object.entries(alt.zeiten)) {
-        if (e.zeiten[feld] === zeit && neu.zeiten[feld] !== undefined) {
-          e.zeiten[feld] = neu.zeiten[feld];
-          e.daten[feld] = neu.daten[feld] ?? null;
+    try {
+      for (const { alt, neu } of paare) {
+        const schluessel = eintragsSchluessel(alt);
+        const e = (await anfrage(store.get(schluessel))) as Eintrag | undefined;
+        if (!e) continue;
+        for (const [feld, zeit] of Object.entries(alt.zeiten)) {
+          if (e.zeiten[feld] === zeit && neu.zeiten[feld] !== undefined) {
+            e.zeiten[feld] = neu.zeiten[feld];
+            e.daten[feld] = neu.daten[feld] ?? null;
+          }
         }
+        if (alt.geloescht !== null && e.geloescht === alt.geloescht && neu.geloescht !== null) e.geloescht = neu.geloescht;
+        store.put(e, schluessel);
       }
-      if (alt.geloescht !== null && e.geloescht === alt.geloescht && neu.geloescht !== null) e.geloescht = neu.geloescht;
-      store.put(e, schluessel);
+    } catch (fehler) {
+      try {
+        tx.abort();
+      } catch {
+        // Transaktion war schon beendet
+      }
+      await ende.catch(() => undefined);
+      throw fehler;
     }
     await ende;
   }

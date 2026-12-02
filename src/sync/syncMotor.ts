@@ -345,15 +345,19 @@ export class SyncMotor {
         };
         return { nr: zeile.nr as number, alt: s, s: schreibung };
       });
-      await this.db.setzeMeta({ hlc: z });
-      return liste;
+      return { liste, z };
     });
-    const antwort = await this.transport.schreibe(neu.map((x) => x.s));
+    const antwort = await this.transport.schreibe(neu.liste.map((x) => x.s));
     const grund = new Map(antwort.abgelehnt.map((a) => [a.index, a.grund]));
-    const angenommen = neu.filter((_, i) => !grund.has(i));
+    const angenommen = neu.liste.filter((_, i) => !grund.has(i));
+    // Die gesenkte Uhr erst jetzt sichern, wo der Server die neuen Zeitstempel angenommen hat.
+    // Scheitert das Senden, bleibt die Uhr oben, und Änderungen daran haben nie einen kleineren Stempel.
+    await this.sperre(async () => {
+      await this.db.setzeMeta({ hlc: neu.z });
+      await this.db.ueberschreibeZeiten(angenommen.map((x) => ({ alt: x.alt, neu: x.s })));
+    });
     await this.db.entferneAusAusgang(angenommen.map((x) => x.nr));
-    await this.db.ueberschreibeZeiten(angenommen.map((x) => ({ alt: x.alt, neu: x.s })));
-    for (const [i, x] of neu.entries()) {
+    for (const [i, x] of neu.liste.entries()) {
       const g = grund.get(i);
       if (g !== undefined) await this.db.markiereAbgelehnt(x.nr, g);
     }

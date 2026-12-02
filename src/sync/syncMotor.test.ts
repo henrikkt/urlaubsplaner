@@ -300,6 +300,36 @@ describe('SyncMotor', () => {
     await pruefeGleich(a, b);
   });
 
+  it('Uhr: scheitert der Neuversand, geht eine spätere Änderung am selben Feld nicht verloren', async () => {
+    const server = new SpeicherServer(() => zeit);
+    const a = await geraet(server, 'A');
+    let aufrufe = 0;
+    const b = await geraet(server, 'B', 30 * STUNDE, (t) => ({
+      ...t,
+      schreibe: async (s) => {
+        // Der zweite Aufruf ist der Neuversand mit neuen Zeitstempeln: er scheitert einmal
+        if (++aufrufe === 2) throw new Error('Verbindung abgebrochen');
+        return t.schreibe(s);
+      },
+    }));
+    const plan = testplan();
+    await b.motor.aendere(null, plan);
+    await b.motor.synchronisiereJetzt();
+    expect(b.zustaende.at(-1)).toMatchObject({ art: 'fehler', grund: 'server' });
+
+    vergeht();
+    await b.motor.aendere(plan, aktualisiereBlock(plan, 'b1', { notiz: 'neu von Sam' }));
+    await b.motor.synchronisiereJetzt();
+    await a.motor.synchronisiereJetzt();
+    await b.motor.synchronisiereJetzt();
+
+    expect(block(await planVon(b), 'b1').notiz).toBe('neu von Sam');
+    expect(block(await planVon(a), 'b1').notiz).toBe('neu von Sam');
+    const serverB1 = server.eintraegeVon(GRUPPE).find((e) => e.typ === 'block' && e.id === 'b1');
+    expect(serverB1?.daten.notiz).toBe('neu von Sam');
+    await pruefeGleich(a, b);
+  });
+
   it('1200 Aenderungen gehen in drei Sendepaketen', async () => {
     const server = new SpeicherServer(() => zeit);
     const a = await geraet(server, 'A');
