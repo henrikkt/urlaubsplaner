@@ -2,23 +2,9 @@ import { loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { erzeugeCsp } from './scripts/csp';
 
 const PORT = Number(process.env.PORT ?? 3027);
-
-/** Strikte Content-Security-Policy: nur eigene Dateien, keine externen Quellen, keine Inline-Skripte/-Styles. */
-export const CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self'",
-  "img-src 'self'",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "manifest-src 'self'",
-  "worker-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'none'",
-].join('; ');
 
 /** Lädt die selbst gehostete Schrift früh vor (Dateiname mit Hash steht erst nach dem Bundling fest). */
 function schriftVorladen(): Plugin {
@@ -47,13 +33,13 @@ function schriftVorladen(): Plugin {
 }
 
 /** Fügt die CSP nur im Produktions-Build ein (im Dev-Modus braucht Vite Inline-Styles und -Skripte). */
-function cspPlugin(): Plugin {
+function cspPlugin(csp: string): Plugin {
   return {
     name: 'urlaubsplaner-csp',
     apply: 'build',
     transformIndexHtml: {
       order: 'post',
-      handler: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
+      handler: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: csp }, injectTo: 'head-prepend' }],
     },
   };
 }
@@ -71,13 +57,15 @@ export default defineConfig(({ mode }) => {
   if (speicher !== 'server' && speicher !== 'browser') {
     throw new Error(`VITE_STORAGE_MODE muss "server" oder "browser" sein, nicht "${speicher}".`);
   }
+  // Eine ungültige Adresse bricht den Build ab (wirft), statt eine kaputte CSP zu erzeugen
+  const csp = erzeugeCsp(env.VITE_SUPABASE_URL);
   const base = env.BASE_PATH ?? (mode === 'pages' ? '/urlaubsplaner/' : '/');
 
   return {
     base,
     plugins: [
       react(),
-      cspPlugin(),
+      cspPlugin(csp),
       schriftVorladen(),
       VitePWA({
         // Im Server-Modus (lokal im WLAN) kein Service Worker – dort gleicht die App ständig mit dem Server ab

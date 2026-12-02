@@ -178,3 +178,58 @@ test.describe('Plan-Umschalter in der Kopfzeile bei 375 px', () => {
     expect(ueberlauf.breite).toBeLessThanOrEqual(ueberlauf.sicht);
   });
 });
+
+async function planAnlegen(page: Page) {
+  await page.goto('./');
+  await page.getByLabel('Planungsjahr').selectOption(String(jahr));
+  await page.getByRole('button', { name: 'Weiter →' }).click();
+  await page.getByRole('radio', { name: /Wir zu zweit/ }).click();
+  await page.getByLabel('Name Person 1').fill('Alex');
+  await page.getByLabel('Name Person 2').fill('Sam');
+  await page.getByRole('button', { name: 'Weiter →' }).click();
+  await page.getByRole('button', { name: 'Weiter →' }).click();
+  await page.getByRole('button', { name: 'Überspringen →' }).click();
+  await page.getByRole('button', { name: /Plan (mit \d+ (Block|Blöcken) )?anlegen/ }).click();
+  await expect(page.getByRole('heading', { name: `Urlaub ${jahr}` })).toBeVisible();
+}
+
+test.describe('Klickflächen und Datenschutz bei 375 px', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('Datenschutz-Seite hat keinen seitlichen Überlauf', async ({ page }) => {
+    await planAnlegen(page);
+    await page.goto('./#/datenschutz');
+    await expect(page.getByRole('heading', { name: 'Datenschutz & Daten' })).toBeVisible();
+    const w = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(w).toBeLessThanOrEqual(375);
+  });
+
+  test('Backup-Banner (Gast) ist kompakt und einzeilig', async ({ page }) => {
+    await planAnlegen(page);
+    const banner = page.locator('.banner');
+    await expect(banner).toBeVisible();
+    const box = (await banner.boundingBox())!;
+    expect(box.height).toBeLessThanOrEqual(64);
+    const knoepfe = await banner.locator('button').evaluateAll((l) => l.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(new Set(knoepfe).size).toBe(1);
+  });
+
+  for (const route of ['uebersicht', 'kalender', 'einstellungen', 'bloecke', 'datenschutz', 'export', 'hilfe']) {
+    test(`kein Knopf in #/${route} ist niedriger als 44 px (Kalendertage ausgenommen)`, async ({ page }) => {
+      await planAnlegen(page);
+      await page.goto(`./#/${route}`);
+      await page.waitForTimeout(300);
+      const zuNiedrig = await page.evaluate(() => {
+        const out: string[] = [];
+        for (const el of document.querySelectorAll('button, a.btn, .chip, [role="button"]')) {
+          if (el.closest('.kalender, .monat, .tag-zelle') || el.classList.contains('tag')) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === 'hidden') continue;
+          if (r.height < 43.5) out.push(`${(el.textContent ?? el.getAttribute('aria-label') ?? '').trim().slice(0, 30)} (${r.height.toFixed(1)}) .${el.className}`);
+        }
+        return out;
+      });
+      expect(zuNiedrig).toEqual([]);
+    });
+  }
+});

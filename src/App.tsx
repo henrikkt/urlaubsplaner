@@ -53,14 +53,14 @@ function BackupBanner({ onBackup }: { onBackup: () => void }) {
   const [weg, setWeg] = useState(false);
   if (weg) return null;
   return (
-    <div className="hinweis hinweis-warn banner nicht-drucken" role="status" style={{ display: 'flex' }}>
-      <span>
-        <strong>Zeit für ein Backup:</strong> Deine Planung liegt nur in diesem Browser. Speichere sie als Datei, damit nichts
-        verloren geht.
+    <div className="hinweis hinweis-warn banner banner-kompakt nicht-drucken" role="status">
+      <span className="banner-text">
+        <strong>Zeit für ein Backup</strong>
+        <span className="banner-zusatz"> – deine Planung liegt nur in diesem Browser.</span>
       </span>
       <span className="aktionen">
-        <button type="button" className="btn btn-primaer btn-klein" onClick={onBackup}>
-          Backup speichern
+        <button type="button" className="btn btn-primaer btn-klein" aria-label="Backup speichern" onClick={onBackup}>
+          Speichern
         </button>
         <button type="button" className="btn btn-klein" onClick={() => setWeg(true)}>
           Später

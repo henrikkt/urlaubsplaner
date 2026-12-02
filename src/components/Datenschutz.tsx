@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { PlanZustand } from '../hooks/usePlan';
 import { formatDatum } from '../lib/datum';
 import { FERIEN_QUELLE } from '../lib/schulferien';
+import { SYNC_VERFUEGBAR } from '../konto/supabase';
 import { exportiereBackup } from './ExportImport';
 import { Dialog } from './ui';
 
@@ -16,6 +17,9 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
   const [loeschDialog, setLoeschDialog] = useState(false);
   const [geloescht, setGeloescht] = useState(false);
   const browser = zustand.modus === 'browser';
+  const sync = zustand.modus === 'sync';
+  const wartend = zustand.sync && 'wartend' in zustand.sync ? zustand.sync.wartend : 0;
+  const [laeuft, setLaeuft] = useState(false);
 
   return (
     <section aria-labelledby="titel-datenschutz" className="text-seite">
@@ -33,8 +37,8 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
       )}
 
       <article className="karte">
-        <h2>Deine Daten bleiben bei dir</h2>
-        {browser ? (
+        <h2>{SYNC_VERFUEGBAR ? 'Ohne Anmeldung' : 'Deine Daten bleiben bei dir'}</h2>
+        {browser || sync ? (
           <ul>
             <li>
               <strong>Alles bleibt auf diesem Gerät.</strong> Deine Planung wird nur hier im Browser gespeichert und nirgendwohin
@@ -65,6 +69,26 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
         )}
       </article>
 
+      {SYNC_VERFUEGBAR && (
+        <article className="karte">
+          <h2>Mit Anmeldung (gemeinsam planen)</h2>
+          <ul>
+            <li>
+              <strong>Gespeichert werden deine E-Mail-Adresse und deine Plandaten</strong> bei Supabase in Frankfurt (EU).
+            </li>
+            <li>
+              <strong>Tägliche verschlüsselte Backups</strong> in einem privaten Repository.
+            </li>
+            <li>
+              <strong>Keine Mails, kein Tracking.</strong> Die App verschickt nichts und zählt nichts.
+            </li>
+            <li>
+              <strong>Du kannst dein Konto jederzeit löschen:</strong> unter <a href="#/konto">Konto</a>.
+            </li>
+          </ul>
+        </article>
+      )}
+
       {browser && (
         <article className="karte">
           <h2>Wichtig: Backup machen</h2>
@@ -84,7 +108,8 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
               Backup einspielen …
             </a>
           </div>
-          <h3 style={{ marginTop: 16 }}>Speicher-Status</h3>
+          <h3 style={{ marginTop: 16 }}>Dauerhaft speichern (Browser)</h3>
+          <p>Browser dürfen gespeicherte Daten bei Platzmangel aufräumen, es sei denn, sie haben zugesagt, sie zu behalten.</p>
           <p>{PERSIST_TEXT[zustand.persist]}</p>
           {zustand.persist === 'nicht-dauerhaft' && (
             <button type="button" className="btn btn-klein" onClick={() => void zustand.fordereDauerhaftAn()}>
@@ -103,10 +128,14 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
         </p>
       </article>
 
-      {browser && (
+      {(browser || sync) && (
         <article className="karte karte-gefahr">
           <h2>Alle Daten auf diesem Gerät löschen</h2>
-          <p>Löscht alle Pläne und Einstellungen dieser App in diesem Browser. Andere Geräte sind nicht betroffen.</p>
+          {sync ? (
+            <p>Löscht nur die Daten auf diesem Gerät und meldet dich ab. Gemeinsame Pläne bleiben erhalten.</p>
+          ) : (
+            <p>Löscht alle Pläne und Einstellungen dieser App in diesem Browser. Andere Geräte sind nicht betroffen.</p>
+          )}
           <button type="button" className="btn btn-gefahr" onClick={() => setLoeschDialog(true)}>
             Alle Daten auf diesem Gerät löschen
           </button>
@@ -114,28 +143,61 @@ export function Datenschutz({ zustand }: { zustand: PlanZustand }) {
       )}
 
       <Dialog offen={loeschDialog} titel="Wirklich alles löschen?" onSchliessen={() => setLoeschDialog(false)}>
-        <p>
-          Dabei werden <strong>{zustand.plaene.length === 1 ? 'dein Plan' : `alle ${zustand.plaene.length} Pläne`}</strong>{' '}
-          unwiderruflich von diesem Gerät gelöscht. Das kann nicht rückgängig gemacht werden.
-        </p>
-        <p>Tipp: Speichere vorher ein Backup, dann kannst du die Daten später wieder einspielen.</p>
+        {sync ? (
+          <p>
+            Dabei werden die Daten auf diesem Gerät gelöscht und du wirst abgemeldet. Die gemeinsamen Pläne bleiben erhalten, nach
+            dem Anmelden sind sie wieder da.
+          </p>
+        ) : (
+          <>
+            <p>
+              Dabei werden <strong>{zustand.plaene.length === 1 ? 'dein Plan' : `alle ${zustand.plaene.length} Pläne`}</strong>{' '}
+              unwiderruflich von diesem Gerät gelöscht. Das kann nicht rückgängig gemacht werden.
+            </p>
+            <p>Tipp: Speichere vorher ein Backup, dann kannst du die Daten später wieder einspielen.</p>
+          </>
+        )}
+        {sync && wartend > 0 && (
+          <p className="hinweis hinweis-warn" role="alert">
+            <strong>Es gibt noch Änderungen, die nicht gesendet sind.</strong> Sie gehen verloren, wenn du jetzt löschst. Am besten
+            synchronisierst du erst.
+          </p>
+        )}
         <div className="dialog-fuss">
           <button type="button" className="btn" onClick={() => exportiereBackup(zustand)}>
             Erst Backup speichern
           </button>
+          {sync && wartend > 0 && (
+            <button
+              type="button"
+              className="btn btn-primaer"
+              disabled={laeuft}
+              onClick={async () => {
+                setLaeuft(true);
+                try {
+                  await zustand.synchronisiereJetzt?.();
+                } finally {
+                  setLaeuft(false);
+                }
+              }}
+            >
+              Erst synchronisieren
+            </button>
+          )}
           <button type="button" className="btn" onClick={() => setLoeschDialog(false)}>
             Abbrechen
           </button>
           <button
             type="button"
             className="btn btn-gefahr"
+            disabled={laeuft}
             onClick={async () => {
               await zustand.loescheAlles();
               setLoeschDialog(false);
               setGeloescht(true);
             }}
           >
-            Ja, alles löschen
+            {sync && wartend > 0 ? 'Trotzdem löschen (Änderungen gehen verloren)' : 'Ja, alles löschen'}
           </button>
         </div>
       </Dialog>

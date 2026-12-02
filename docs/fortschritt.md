@@ -2,7 +2,7 @@
 
 ## Stand
 
-Etappe 0 und Etappe 1 sowie Aufgaben 2.1, 2.2, 4.1, 4.2 und 4.3 sind erledigt. Aufgabe 2.3 Schritt 1 und 3 sind erledigt. **WARTET auf den Eigentümer:** Supabase einrichten nach `docs/supabase-einrichtung.md`, danach `npm run supabase:kurztest` (Schritt 4 folgt).
+Etappe 0 und Etappe 1 sowie Aufgaben 2.1, 2.2, 4.1, 4.2, 4.3 und 4.4 sind erledigt (**Etappe 4 abgeschlossen**). Aufgabe 2.3 Schritt 1 und 3 sind erledigt. **WARTET auf den Eigentümer:** Supabase einrichten nach `docs/supabase-einrichtung.md`, danach `npm run supabase:kurztest` (Schritt 4 folgt).
 Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer und Publication, SQL-Tests in 2.2 laufen mit PGlite (Bericht: `.superpowers/sdd/2026-12-02-gemeinsamer-plan/task-2.1-report.md`).
 
 ## Erledigt
@@ -23,11 +23,15 @@ Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer u
 - Aufgabe 4.2: Sync-Status und Plan-Umschalter in der Kopfzeile (`src/components/SyncStatus.tsx` mit Detaildialog, `syncStatusText.ts` als reine Zuordnung mit Test, `abgelehnte()` in `SyncPlanAktionen`/`PlanZustand`). Der Status erscheint nur im Sync-Modus und ersetzt dort die alte Speicheranzeige; der Umschalter (`<select>`, 44 px) war schon da und zeigt sich ab 2 Plänen auch im Gast-Modus. E2E-Prüfung bei 375 px ergänzt (Gast, 2 Pläne, kein Überlauf), 20 E2E grün, Gast-Bundle ohne Supabase.
 - Aufgabe 4.3: Konto löschen (`KontoDienst.loescheKonto(bestaetigung)`, Dialog in `Konto.tsx`). Erst Angebot „Vorher Backup speichern“ (`exportiereBackup`, im Sync-Modus die sichtbaren Gruppenpläne), Warnung bei ungesendeten Änderungen, dann `LÖSCHEN` eintippen (Knopf bleibt sonst aus, die Logik lehnt ebenfalls ab). `rpc('konto_loeschen')`; bei Fehler Text („Zum Löschen brauchst du Internet.“ o. ä.) und lokal nichts gelöscht. Nach Erfolg wird lokal so weit wie möglich geräumt (DB, Merkzettel, `signOut({scope:'local'})`), Fehler dabei ändern nichts: Ziel ist immer „gast“. Tests mit nachgebildetem Client, 20 E2E grün, Gast-Bundle ohne Supabase.
 
+- Aufgabe 4.4: CSP, Datenschutz-Seite und Klickflächen. `erzeugeCsp(supabaseUrl?)` in `scripts/csp.ts` (mit Test, ohne Argument genau die bisherige CSP, mit Adresse zusätzlich `https://…` und `wss://…` in `connect-src`, ungültige oder nicht-https-Adresse bricht den Build ab). Datenschutz: Abschnitt „Ohne Anmeldung“ und „Mit Anmeldung (gemeinsam planen)“ (nur bei `SYNC_VERFUEGBAR`), „Dauerhaft speichern (Browser)“ mit Erklärung, „Alle Daten auf diesem Gerät löschen“ mit eigenem Text im Sync-Modus und Warnung samt „Erst synchronisieren“ bei wartenden Änderungen. Backup-Banner kompakt und einzeilig (nur Gast). Knöpfe, Chips und Schalter mindestens 44 px, `overflow-wrap: anywhere` auf den Textseiten. E2E ergänzt (Datenschutz ohne Überlauf bei 375 px, kein Knopf unter 44 px, Banner einzeilig), 38 E2E grün, Gast-Bundle ohne Supabase, `dist/index.html` weiter mit `connect-src 'self'`. **Etappe 4 abgeschlossen.**
+
 ## Nächster Schritt
 
 Aufgabe 2.3 (Schritte 2, 4 bis 6): Die Anleitung `docs/supabase-einrichtung.md` liegt vor. Als Nächstes richtet der Eigentümer Supabase nach der Anleitung ein (Projekt, Migration, `supabase/einrichtung.sql` mit den echten Adressen nur im Dashboard) und startet dann `npm run supabase:kurztest`.
 
 ## Offen / Entscheidungen des Nutzers
+
+- **Vor dem Release prüfen:** Die Datenschutz-Seite sagt „Tägliche verschlüsselte Backups in einem privaten Repository“ als Tatsache. Das stimmt erst, wenn Aufgabe 7.1 (Backup-Workflow) läuft. Der Text darf nicht vorher live gehen.
 
 - Abgelehnte Zeilen im Ausgang verhindern ein sauberes Abmelden (der Ausgang wird nie leer), dann bleibt nur „Trotzdem abmelden“. Später klären, ob abgelehnte Zeilen anders behandelt werden sollen.
 

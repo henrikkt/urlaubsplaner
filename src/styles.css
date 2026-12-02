@@ -1578,7 +1578,7 @@ textarea:hover {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 14px 6px 8px;
   border: 1px solid var(--rand);
   border-radius: 999px;
@@ -1773,7 +1773,7 @@ section > .karte {
   padding: 10px 18px;
 }
 .btn-klein {
-  min-height: 42px;
+  min-height: 44px;
   padding: 6px 14px;
   font-size: 0.92rem;
 }
@@ -1811,7 +1811,7 @@ textarea {
 .chip,
 .segmente button,
 .varianten-klein button {
-  min-height: 42px;
+  min-height: 44px;
   font-size: 0.92rem;
 }
 .schalter {
@@ -1935,6 +1935,36 @@ textarea {
   .banner {
     margin: 12px 16px 0;
   }
+}
+/* Kompakt und einzeilig: auf dem Handy nur das Kernwort, damit der Inhalt nicht nach unten rutscht */
+.banner-kompakt {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px 8px;
+  padding: 8px 12px;
+  margin-bottom: 0;
+}
+.banner-kompakt .banner-text {
+  min-width: 0;
+  white-space: nowrap;
+}
+.banner-kompakt .aktionen {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.banner-kompakt .btn-klein {
+  padding: 4px 8px;
+}
+@media (max-width: 599px) {
+  .banner-zusatz {
+    display: none;
+  }
+}
+
+/* Lange Adressen (z. B. die Lizenz-URL in den Quellen) dürfen umbrechen */
+.text-seite {
+  overflow-wrap: anywhere;
 }
 
 /* ==========================================================================
