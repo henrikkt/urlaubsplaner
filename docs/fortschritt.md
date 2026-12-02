@@ -2,17 +2,18 @@
 
 ## Stand
 
-Etappe 0, Aufgaben 0.1 und 0.2 sowie 1.1 sind erledigt. Nächste Aufgabe: 1.2.
+Etappe 0, Aufgaben 0.1, 0.2, 1.1 und 1.2 sind erledigt. Nächste Aufgabe: 1.3.
 
 ## Erledigt
 
 - Aufgabe 0.1: Werkzeuge aus dem Audit übernommen (cross-spawn, Zeilenenden und Kontrasttest, Oxlint), `CLAUDE.md` und diese Datei angelegt. Tests, Lint, Typprüfung, Audit und `build:pages` sind grün.
 - Aufgabe 0.2: Secret-Prüfung (`scripts/geheimnis-pruefung.mjs`, Skript `pruefe:geheimnisse`, mit Test) und Workflow `.github/workflows/pruefung.yml` für Pull Requests; `deploy.yml` baut erst nach bestandener Prüfung. **Restrisiko:** Dass die Workflows auf GitHub laufen, ist unbestätigt, bis ein freigegebener Push es zeigt (lokal nur die Befehle geprüft, YAML von Hand).
 - Aufgabe 1.1: Hybride logische Uhr (`src/sync/hlc.ts`) mit Tests erledigt, nächster: Aufgabe 1.2.
+- Aufgabe 1.2: Plan in Einträge zerlegen und zusammensetzen (`src/sync/eintraege.ts`, `eintragSchemas.ts`) mit Tests erledigt, Personen über `aktiv` statt Löschmarke, nächster: Aufgabe 1.3.
 
 ## Nächster Schritt
 
-Aufgabe 1.2.
+Aufgabe 1.3.
 
 ## Offen / Entscheidungen des Nutzers
 

@@ -35,13 +35,13 @@ const datum = z.string().refine(istGueltigesDatum, 'ungültiges Datum (erwartet 
 const farbe = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'ungültige Farbe (erwartet #RRGGBB)');
 const tage = z.number().min(0, 'darf nicht negativ sein').max(366, 'ist zu groß');
 const anteil = z.union([z.literal(0), z.literal(0.5), z.literal(1)], { error: 'erlaubt sind 0, 0,5 oder 1' });
-const status = z.enum(STATUS_REIHENFOLGE as [Status, ...Status[]], { error: 'unbekannter Status' });
+export const statusSchema = z.enum(STATUS_REIHENFOLGE as [Status, ...Status[]], { error: 'unbekannter Status' });
 const id = z.string().min(1, 'ID fehlt').max(100);
 const jahr = z.number().int().min(2000, 'Jahr muss ab 2000 sein').max(2100, 'Jahr muss bis 2100 sein');
 
-const feiertagSchema = z.strictObject({ datum, name: text() });
-const ferienSchema = z.strictObject({ id, name: text(), von: datum, bis: datum });
-const besondererTagSchema = z.strictObject({
+export const feiertagSchema = z.strictObject({ id: id.optional(), datum, name: text() });
+export const ferienSchema = z.strictObject({ id, name: text(), von: datum, bis: datum });
+export const besondererTagSchema = z.strictObject({
   id,
   datum,
   name: text(),
@@ -53,7 +53,7 @@ const besondererTagSchema = z.strictObject({
 // Schema Version 2 (aktuell)
 // ---------------------------------------------------------------------------
 
-const personSchema = z.strictObject({
+export const personSchema = z.strictObject({
   id: z.enum(PERSON_IDS as [PersonId, ...PersonId[]]),
   name: text(60).trim().min(1, 'Name fehlt'),
   farbe,
@@ -68,26 +68,26 @@ const personSchema = z.strictObject({
   silvester: anteil,
 });
 
-const varianteSchema = z.strictObject({
+export const varianteSchema = z.strictObject({
   id: id.refine((v) => v !== IMMER && v !== AUS, '„Immer“ und „Aus“ sind als Varianten-ID reserviert'),
   name: text(40).trim().min(1, 'Name der Variante fehlt'),
   beschreibung: text(),
   startetLeer: z.boolean(),
 });
 
-const blockSchema = z.strictObject({
+export const blockSchema = z.strictObject({
   id,
   name: text(),
   variante: id,
   wer: z.enum(['alle', ...PERSON_IDS] as ['alle', ...PersonId[]], { error: 'unbekannte Person bei „Wer“' }),
   von: datum,
   bis: datum,
-  status: z.partialRecord(z.enum(PERSON_IDS as [PersonId, ...PersonId[]]), status),
+  status: z.partialRecord(z.enum(PERSON_IDS as [PersonId, ...PersonId[]]), statusSchema),
   notiz: text(MAX_NOTIZ),
 });
 
 /** Felder, die Version 2 und 3 gemeinsam haben */
-const planFelder = {
+export const planFelder = {
   id,
   name: text(80).trim().min(1, 'Name des Plans fehlt'),
   bundesland: z.enum(BUNDESLAND_CODES as [string, ...string[]], { error: 'unbekanntes Bundesland' }),

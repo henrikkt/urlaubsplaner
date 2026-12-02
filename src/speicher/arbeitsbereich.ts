@@ -69,7 +69,11 @@ export function erzeugeBackup(plaene: Plan[], jetzt = new Date()): BackupDatei {
     format: BACKUP_FORMAT,
     version: 1,
     exportiertAm: jetzt.toISOString(),
-    plaene: plaene.map(({ revision: _r, geaendertAm: _g, ...rest }) => rest as Plan),
+    plaene: plaene.map(({ revision: _r, geaendertAm: _g, feiertage, ...rest }) => ({
+      ...rest,
+      // Ältere App-Stände prüfen Feiertage streng ohne „id“ und würden die Datei sonst ablehnen
+      feiertage: feiertage.map(({ id: _id, ...f }) => f),
+    })),
   };
 }
 

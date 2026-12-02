@@ -76,6 +76,8 @@ export interface Urlaubsblock {
 }
 
 export interface Feiertag {
+  /** Nur im Sync-Modus gesetzt (stabile Kennung des Eintrags); Backups enthalten sie nicht. */
+  id?: string;
   datum: ISODatum;
   name: string;
 }
