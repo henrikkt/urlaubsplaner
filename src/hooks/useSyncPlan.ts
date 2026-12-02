@@ -33,6 +33,7 @@ export function useSyncPlan(o: SyncOptionen): PlanZustand {
   const [stand, setStand] = useState<SyncStand>(LEER);
   const [persist, setPersist] = useState<PersistStatus>('unbekannt');
 
+  // `transport` muss referenziell stabil sein (z. B. per useMemo), sonst wird bei jedem Render neu geöffnet
   useEffect(() => {
     let abgebrochen = false;
     let aktuell: SyncPlanAktionen | null = null;
@@ -55,7 +56,9 @@ export function useSyncPlan(o: SyncOptionen): PlanZustand {
     })();
     return () => {
       abgebrochen = true;
-      aktuell?.beende();
+      // Erst noch ausstehende Schreibvorgänge abwarten, dann Motor stoppen und DB schließen
+      const ende = aktuell;
+      if (ende) void ende.fertig().finally(() => ende.beende());
       setAktionen(null);
       setStand(LEER);
     };

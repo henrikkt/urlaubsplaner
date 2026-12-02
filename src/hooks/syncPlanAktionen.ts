@@ -95,7 +95,9 @@ export class SyncPlanAktionen {
     const z = this.syncZustand;
     const status: SpeicherStatus = !this.bereit
       ? 'laden'
-      : z.art === 'laeuft'
+      : this.fehlerText !== null
+        ? 'fehler'
+        : z.art === 'laeuft'
         ? 'speichert'
         : z.art === 'offline'
           ? 'offline'
@@ -175,9 +177,13 @@ export class SyncPlanAktionen {
         await fn();
         await this.neuAufbau();
       } catch (fehler) {
+        // Der Fehler bleibt sichtbar, bis der Nutzer den Hinweis schließt
         this.fehlerText = `Speichern ist fehlgeschlagen${fehler instanceof Error && fehler.message ? ` (${fehler.message})` : ''}.`;
+        this.geschlossenerHinweis = null;
         this.bereit = true;
         this.melde();
+        // Die Oberfläche zeigt wieder den echten Stand der Datenbank, keine nicht gespeicherte Änderung
+        await this.neuAufbau().catch(() => undefined);
       } finally {
         this.offeneAufgaben--;
       }
@@ -198,7 +204,6 @@ export class SyncPlanAktionen {
     this.aktiverPlanId = plaene.some((p) => p.id === meta.aktiverPlanId) ? meta.aktiverPlanId : (plaene[0]?.id ?? null);
     this.letztesBackup = meta.letztesBackup ?? null;
     this.bereit = true;
-    this.fehlerText = null;
     this.melde();
   }
 
@@ -264,6 +269,7 @@ export class SyncPlanAktionen {
 
   schliesseHinweis = (): void => {
     this.geschlossenerHinweis = this.stand.hinweis;
+    this.fehlerText = null;
     this.melde();
   };
 

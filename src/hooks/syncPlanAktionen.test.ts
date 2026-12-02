@@ -182,16 +182,67 @@ describe('SyncPlanAktionen', () => {
     expect(a.stand.hinweis).toContain('kaputt');
   });
 
-  it('lädt nach beiDaten neu, wenn die DB von außen verändert wurde (z. B. durch Sam)', async () => {
-    const { a, db } = await mitPlan();
+  it('lädt nach beiDaten von selbst neu, wenn ein anderer Tab (Sam) in die DB schreibt', async () => {
+    const { a, db, motor } = await mitPlan();
     const beobachtet = a.beobachte();
+    motor.start(); // hört auf den Tab-Kanal
     const alt = a.stand.plan!;
-    // Eine zweite Motor-Instanz schreibt in dieselbe DB und meldet Daten, wie ein anderer Tab
     const anderer = new SyncMotor({ db, transport: new SpeicherServer().transportFuer('sam', [GRUPPE]), gruppeId: GRUPPE });
+    anderer.start();
     await anderer.aendere(alt, aktualisiereBlock(alt, 'b1', { notiz: 'von Sam' }));
-    await a.lade();
-    expect(a.stand.plan!.bloecke.find((b) => b.id === 'b1')!.notiz).toBe('von Sam');
+    // kein a.lade() hier: der Neuaufbau muss über beobachte() von selbst kommen
+    await vi.waitFor(() => expect(a.stand.plan!.bloecke.find((x) => x.id === 'b1')!.notiz).toBe('von Sam'));
+    anderer.stop();
     beobachtet();
+  });
+
+  it('ein Schreibfehler bleibt sichtbar: Status fehler, Stand aus der DB, später kein stilles Löschen', async () => {
+    const { a, motor } = await mitPlan();
+    a.setzeSyncZustand({ art: 'synchron', letzter: 'x' });
+    const original = a.stand.plan!.bloecke.find((b) => b.id === 'b1')!.notiz;
+    const spaeher = vi.spyOn(motor, 'aendere').mockRejectedValueOnce(new Error('Platte voll'));
+    a.aendere((p) => aktualisiereBlock(p, 'b1', { notiz: 'geht nicht' }));
+    expect(a.stand.plan!.bloecke.find((b) => b.id === 'b1')!.notiz).toBe('geht nicht');
+    await a.fertig();
+    expect(a.stand.status).toBe('fehler');
+    expect(a.stand.hinweis).toContain('Platte voll');
+    expect(a.stand.plan!.bloecke.find((b) => b.id === 'b1')!.notiz).toBe(original);
+    // eine spätere erfolgreiche Änderung löscht den Fehler nicht
+    a.aendere((p) => aktualisiereBlock(p, 'b2', { notiz: 'klappt' }));
+    await a.fertig();
+    expect(spaeher).toHaveBeenCalledTimes(2);
+    expect(a.stand.status).toBe('fehler');
+    expect(a.stand.hinweis).toContain('Platte voll');
+    // erst das Schließen des Hinweises löscht ihn
+    a.schliesseHinweis();
+    expect(a.stand.hinweis).toBeNull();
+    expect(a.stand.status).toBe('gespeichert');
+  });
+
+  it('derselbe Fehler erscheint nach dem Schließen erneut', async () => {
+    const { a, motor } = await mitPlan();
+    vi.spyOn(motor, 'aendere').mockRejectedValue(new Error('kaputt'));
+    a.aendere((p) => aktualisiereBlock(p, 'b1', { notiz: 'eins' }));
+    await a.fertig();
+    a.schliesseHinweis();
+    expect(a.stand.hinweis).toBeNull();
+    a.aendere((p) => aktualisiereBlock(p, 'b1', { notiz: 'zwei' }));
+    await a.fertig();
+    expect(a.stand.hinweis).toContain('kaputt');
+  });
+
+  it('Daten von Sam zwischen optimistischer Änderung und lokalem Schreiben gehen nicht verloren', async () => {
+    const { a, db } = await mitPlan();
+    const alt = a.stand.plan!;
+    const sam = new SyncMotor({ db, transport: new SpeicherServer().transportFuer('sam', [GRUPPE]), gruppeId: GRUPPE });
+    a.aendere((p) => aktualisiereBlock(p, 'b1', { notiz: 'von Alex' }));
+    const von = sam.aendere(alt, aktualisiereBlock(alt, 'b2', { notiz: 'von Sam' }));
+    await von;
+    await a.fertig();
+    await a.lade();
+    const p = a.stand.plan!;
+    expect(p.bloecke.find((b) => b.id === 'b1')!.notiz).toBe('von Alex');
+    expect(p.bloecke.find((b) => b.id === 'b2')!.notiz).toBe('von Sam');
   });
 
   it('loescheAlles löscht die lokale DB und meldet ab', async () => {
