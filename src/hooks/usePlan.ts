@@ -5,7 +5,7 @@ import type { Plan } from '../lib/types';
 import { leererArbeitsbereich, type Arbeitsbereich } from '../speicher/arbeitsbereich';
 import { BrowserSpeicher, fordereDauerhaftAn, persistStatus, type PersistStatus } from '../speicher/browser';
 import type { SyncZustand } from '../sync/syncMotor';
-import type { Konfliktwahl } from '../sync/uebernahme';
+import type { Konfliktwahl, UebernahmeVorschau } from '../sync/uebernahme';
 import { ServerSpeicher } from '../speicher/server';
 import { SPEICHER_MODUS } from '../speicher/speicher';
 
@@ -38,6 +38,7 @@ export interface PlanZustand {
   uebernahmeAngeboten?: () => Promise<boolean>;
   merkeUebernahmeAngeboten?: () => Promise<void>;
   /** Lokale Gast-Pläne in den gemeinsamen Plan übernehmen (nur im Sync-Modus) */
+  uebernahmeVorschau?: (lokal: Plan[]) => Promise<UebernahmeVorschau[]>;
   uebernimm?: (lokal: Plan[], wahl: Record<string, Konfliktwahl>) => Promise<void>;
   aendere: (fn: (p: Plan) => Plan) => void;
   status: SpeicherStatus;

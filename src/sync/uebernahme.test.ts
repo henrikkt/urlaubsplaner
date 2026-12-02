@@ -5,6 +5,7 @@ import { leererArbeitsbereich } from '../speicher/arbeitsbereich';
 import type { Plan } from '../lib/types';
 import { testplan } from '../test/testplan';
 import { setzePlaeneZusammen } from './eintraege';
+import { neueId as zufallsId } from '../lib/plan';
 import { LokaleSyncDb } from './lokaleDb';
 import { SyncMotor } from './syncMotor';
 import { SpeicherServer } from './transport';
@@ -46,7 +47,7 @@ async function gruppeVon(g: Geraet): Promise<Plan[]> {
 async function uebernimm(g: Geraet, lokal: Plan[], wahl: Record<string, Konfliktwahl> = {}) {
   await g.motor.synchronisiereJetzt();
   zeit += 1000;
-  await g.motor.schreibeAenderungen(uebernahmeAenderungen(lokal, await gruppeVon(g), wahl, neueId));
+  await g.motor.schreibeAenderungen(uebernahmeAenderungen(lokal, await gruppeVon(g), wahl, neueId, await g.db.alleEintraege()));
   await g.motor.synchronisiereJetzt();
   zeit += 1000;
 }
@@ -241,5 +242,62 @@ describe('Gast-Daten', () => {
     await uebernimm(g, vorher!.ab.plaene);
     expect(await speicher.load()).toEqual(vorher);
     expect(await gruppeVon(g)).toHaveLength(2);
+  });
+});
+
+describe('gleiche ID, Fix-Runde 1', () => {
+  const mitZufallsIds = (p: Plan): Plan => ({ ...p, feiertage: p.feiertage.map((f) => ({ ...f, id: zufallsId('f') })) });
+
+  it('Feiertage der Gruppe mit anderen IDs werden nicht noch einmal ergänzt', () => {
+    const a = uebernahmeAenderungen([plan()], [mitZufallsIds(plan())], {}, neueId);
+    expect(a.filter((x) => x.typ === 'feiertag')).toEqual([]);
+    expect(a).toEqual([]);
+  });
+
+  it('Blöcke, besondere Tage und Ferien mit anderer ID aber gleichem Inhalt werden nicht ergänzt', () => {
+    const g = plan();
+    g.bloecke = g.bloecke.map((b) => ({ ...b, id: `x-${b.id}` }));
+    g.besondereTage = g.besondereTage.map((t) => ({ ...t, id: `x-${t.id}` }));
+    g.schulferien = g.schulferien.map((f) => ({ ...f, id: `x-${f.id}` }));
+    const a = uebernahmeAenderungen([plan()], [g], {}, neueId);
+    expect(a.filter((x) => x.typ !== 'feiertag' && x.typ !== 'variante' && x.typ !== 'person')).toEqual([]);
+  });
+
+  it('weichtAb erkennt Unterschiede in bestehenden Einträgen', () => {
+    expect(vorschau([plan()], [plan()])[0].weichtAb).toBe(false);
+    expect(vorschau([{ ...plan(), name: 'Anders' }], [plan()])[0].weichtAb).toBe(true);
+    const l = plan();
+    l.bloecke = l.bloecke.map((b) => (b.id === 'b1' ? { ...b, notiz: 'neu' } : b));
+    expect(vorschau([l], [plan()])[0].weichtAb).toBe(true);
+    // Neue Einträge allein sind kein Unterschied
+    const m = plan();
+    m.bloecke = [...m.bloecke, { ...m.bloecke[0], id: 'neu', name: 'Neu' }];
+    const v = vorschau([m], [plan()])[0];
+    expect(v.weichtAb).toBe(false);
+    expect(v.anzahlNeu).toBe(1);
+  });
+
+  it('in der Gruppe gelöschte Einträge werden nicht erneut ausgegeben', async () => {
+    const server = new SpeicherServer(() => zeit);
+    const g = await geraet(server, 'alex');
+    await uebernimm(g, [plan()]);
+    const gruppe = (await gruppeVon(g))[0];
+    zeit += 1000;
+    await g.motor.aendere(gruppe, { ...gruppe, bloecke: gruppe.bloecke.filter((b) => b.id !== 'b1') });
+    await g.motor.synchronisiereJetzt();
+    const eintraege = await g.db.alleEintraege();
+    const a = uebernahmeAenderungen([plan()], await gruppeVon(g), {}, neueId, eintraege);
+    expect(a).toEqual([]);
+    expect(vorschau([plan()], await gruppeVon(g), eintraege)[0].anzahlNeu).toBe(0);
+  });
+
+  it('eigener legt auch bei gleicher ID eine Kopie an', async () => {
+    const server = new SpeicherServer(() => zeit);
+    const g = await geraet(server, 'alex');
+    await uebernimm(g, [plan()]);
+    await uebernimm(g, [{ ...plan(), name: 'Anders' }], { 'plan-test': 'eigener' });
+    const plaene = await gruppeVon(g);
+    expect(plaene).toHaveLength(2);
+    expect(plaene.some((p) => p.name === 'Anders (Kopie)' && p.id !== 'plan-test')).toBe(true);
   });
 });

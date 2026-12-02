@@ -88,7 +88,8 @@ function AppInhalt({ zustand, konto }: { zustand: PlanZustand; konto: KontoAnsic
     void (async () => {
       if (await zustand.uebernahmeAngeboten?.()) return;
       const lokal = await ladeLokalePlaene();
-      if (weg) return;
+      // Lesefehler: nichts anbieten und nichts merken, der nächste Start versucht es wieder
+      if (weg || lokal === null) return;
       if (lokal.length > 0) setUebernahme(lokal);
       else await zustand.merkeUebernahmeAngeboten?.();
     })();
@@ -98,7 +99,10 @@ function AppInhalt({ zustand, konto }: { zustand: PlanZustand; konto: KontoAnsic
     // nur einmal nach dem ersten Abgleich prüfen
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abgeglichen, zustand.bereit]);
-  const oeffneUebernahme = useCallback(async () => setUebernahme(await ladeLokalePlaene()), []);
+  const oeffneUebernahme = useCallback(async () => {
+    const lokal = await ladeLokalePlaene();
+    if (lokal) setUebernahme(lokal);
+  }, []);
 
   // Erfolgsmeldung nach ein paar Sekunden wieder ausblenden
   useEffect(() => {

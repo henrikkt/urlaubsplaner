@@ -10,7 +10,7 @@
 import { duplizierePlan, neueId } from '../lib/plan';
 import type { Plan } from '../lib/types';
 import { eintragsSchluessel, setzePlaeneZusammen } from '../sync/eintraege';
-import { uebernahmeAenderungen, type Konfliktwahl } from '../sync/uebernahme';
+import { uebernahmeAenderungen, vorschau, type Konfliktwahl, type UebernahmeVorschau } from '../sync/uebernahme';
 import { LokaleSyncDb } from '../sync/lokaleDb';
 import type { SyncMotor, SyncZustand } from '../sync/syncMotor';
 import type { PlanInfo, SpeicherStatus } from './usePlan';
@@ -293,6 +293,10 @@ export class SyncPlanAktionen {
   /** Wurde der Dialog „Lokale Pläne übernehmen“ schon einmal angeboten? */
   uebernahmeAngeboten = async (): Promise<boolean> => (await this.db.meta()).uebernahmeAngeboten === true;
 
+  /** Vorschau der Übernahme, mit den rohen Einträgen samt Löschmarken */
+  uebernahmeVorschau = async (lokal: Plan[]): Promise<UebernahmeVorschau[]> =>
+    vorschau(lokal, this.plaene, await this.db.alleEintraege());
+
   merkeUebernahmeAngeboten = (): Promise<void> => this.einreihen(() => this.db.setzeMeta({ uebernahmeAngeboten: true }));
 
   /**
@@ -301,7 +305,7 @@ export class SyncPlanAktionen {
    */
   uebernimm = (lokal: Plan[], wahl: Record<string, Konfliktwahl>): Promise<void> =>
     this.einreihen(async () => {
-      const aenderungen = uebernahmeAenderungen(lokal, this.plaene, wahl, () => neueId('f'));
+      const aenderungen = uebernahmeAenderungen(lokal, this.plaene, wahl, () => neueId('f'), await this.db.alleEintraege());
       await this.motor.schreibeAenderungen(aenderungen);
       await this.db.setzeMeta({ uebernahmeAngeboten: true });
     });

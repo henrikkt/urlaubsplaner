@@ -13,7 +13,7 @@
 
 import { duplizierePlan } from '../lib/plan';
 import type { Plan } from '../lib/types';
-import { zerlegePlan, type Aenderung } from './eintraege';
+import { zerlegePlan, type Aenderung, type Eintrag } from './eintraege';
 
 export type Konfliktwahl = 'zusammenfuehren' | 'eigener' | 'ueberspringen';
 
@@ -23,6 +23,10 @@ export interface UebernahmeVorschau {
   jahr: number;
   art: 'neu' | 'gleiche-id' | 'gleicher-name';
   zielPlanId?: string;
+  /** nur bei `gleiche-id`: bestehende Einträge oder Felder des Plans unterscheiden sich von der Gruppe */
+  weichtAb?: boolean;
+  /** nur bei `gleiche-id`: so viele Einträge kämen neu dazu */
+  anzahlNeu?: number;
 }
 
 /** Kurzer, fester Hash (cyrb53), nur zum Ableiten von IDs, nicht zur Sicherheit */
@@ -79,19 +83,62 @@ function zielFuer(p: Plan, gruppe: Plan[]): Pick<UebernahmeVorschau, 'art' | 'zi
   return gleichName ? { art: 'gleicher-name', zielPlanId: gleichName.id } : { art: 'neu' };
 }
 
-/** Was mit jedem lokalen Plan passieren würde (für den Dialog). `planId` ist die ID nach der Entdopplung. */
-export function vorschau(lokal: Plan[], gruppe: Plan[]): UebernahmeVorschau[] {
-  return eindeutig(lokal).map((p) => ({ planId: p.id, name: p.name, jahr: p.planungsjahr, ...zielFuer(p, gruppe) }));
+/**
+ * Was mit jedem lokalen Plan passieren würde (für den Dialog). `planId` ist die ID nach der Entdopplung.
+ * `eintraege` sind die rohen Einträge der Gruppe samt Löschmarken (damit Gelöschtes nicht als neu zählt).
+ */
+export function vorschau(lokal: Plan[], gruppe: Plan[], eintraege: Eintrag[] = []): UebernahmeVorschau[] {
+  return eindeutig(lokal).map((p) => {
+    const z = zielFuer(p, gruppe);
+    const basis = { planId: p.id, name: p.name, jahr: p.planungsjahr, ...z };
+    if (z.art !== 'gleiche-id') return basis;
+    const bestehend = gruppe.find((g) => g.id === p.id)!;
+    return {
+      ...basis,
+      weichtAb: weichtAb(mitFestenFeiertagsIds(p), bestehend),
+      anzahlNeu: nurFehlendes(zerlegePlan(mitFestenFeiertagsIds(p), () => 'unbenutzt'), bestehend, eintraege).length,
+    };
+  });
+}
+
+const wert = (w: unknown) => JSON.stringify(w ?? null);
+
+/** Unterscheiden sich Felder (außer der Reihenfolge) bestehender Einträge, die beide Seiten haben? */
+function weichtAb(lokal: Plan, gruppe: Plan): boolean {
+  const alt = new Map(zerlegePlan(mitFestenFeiertagsIds(gruppe), () => 'unbenutzt').map((a) => [`${a.typ}|${a.id}`, a]));
+  return zerlegePlan(lokal, () => 'unbenutzt').some((a) => {
+    const g = alt.get(`${a.typ}|${a.id}`);
+    return g !== undefined && Object.entries(a.felder).some(([f, w]) => f !== 'pos' && wert(w) !== wert(g.felder[f]));
+  });
 }
 
 /**
- * Gleiche Plan-ID: nur Einträge, die die Gruppe noch nicht hat. Was es dort schon gibt, bleibt unberührt,
- * damit ein älterer Gast-Stand nie einen neueren Stand der Gruppe überschreibt. Einträge, die in der Gruppe
- * gelöscht wurden, bleiben gelöscht (Gelöschtes bleibt gelöscht).
+ * Gleiche Plan-ID: nur Einträge, die die Gruppe noch nicht hat, weder mit derselben ID (auch gelöscht, laut
+ * rohen Einträgen) noch mit gleichem Inhalt (wie beim Zusammenführen; Feiertage der Gruppe können andere IDs haben).
+ * Was es dort schon gibt, bleibt unberührt, damit ein älterer Gast-Stand nie einen neueren Stand der Gruppe
+ * überschreibt. Einträge, die in der Gruppe gelöscht wurden, bleiben gelöscht.
  */
-function nurFehlendes(aenderungen: Aenderung[], gruppenPlan: Plan): Aenderung[] {
+function nurFehlendes(aenderungen: Aenderung[], gruppenPlan: Plan, eintraege: Eintrag[]): Aenderung[] {
   const bekannt = new Set(zerlegePlan(mitFestenFeiertagsIds(gruppenPlan), () => 'unbenutzt').map((a) => `${a.typ}|${a.id}`));
-  return aenderungen.filter((a) => !bekannt.has(`${a.typ}|${a.id}`));
+  for (const e of eintraege) if (e.plan_id === gruppenPlan.id) bekannt.add(`${e.typ}|${e.id}`);
+  const inhalt = new Set([
+    ...gruppenPlan.feiertage.map((f) => `feiertag|${f.datum}|${f.name}`),
+    ...gruppenPlan.bloecke.map((x) => `block|${x.von}|${x.bis}|${x.wer}|${x.name}`),
+    ...gruppenPlan.besondereTage.map((t) => `besonderer_tag|${t.datum}|${t.name}`),
+    ...gruppenPlan.schulferien.map((f) => `ferien|${f.von}|${f.bis}`),
+  ]);
+  const inhaltsSchluessel = (a: Aenderung): string | null => {
+    const f = a.felder;
+    if (a.typ === 'feiertag' || a.typ === 'besonderer_tag') return `${a.typ}|${f.datum}|${f.name}`;
+    if (a.typ === 'block') return `block|${f.von}|${f.bis}|${f.wer}|${f.name}`;
+    if (a.typ === 'ferien') return `ferien|${f.von}|${f.bis}`;
+    return null;
+  };
+  return aenderungen.filter((a) => {
+    if (bekannt.has(`${a.typ}|${a.id}`)) return false;
+    const k = inhaltsSchluessel(a);
+    return k === null || !inhalt.has(k);
+  });
 }
 
 /** Nur die Teile des lokalen Plans, die der Zielplan noch nicht hat, mit festen IDs */
@@ -166,6 +213,7 @@ export function uebernahmeAenderungen(
   gruppe: Plan[],
   wahl: Record<string, Konfliktwahl>,
   neueId: () => string,
+  eintraege: Eintrag[] = [],
 ): Aenderung[] {
   const aenderungen: Aenderung[] = [];
   for (const p of eindeutig(lokal)) {
@@ -174,12 +222,12 @@ export function uebernahmeAenderungen(
     const ziel = zielFuer(p, gruppe);
     if (ziel.art === 'neu') {
       aenderungen.push(...zerlegePlan(mitFestenFeiertagsIds(p), neueId));
-    } else if (ziel.art === 'gleiche-id') {
-      const bestehend = gruppe.find((g) => g.id === p.id)!;
-      aenderungen.push(...nurFehlendes(zerlegePlan(mitFestenFeiertagsIds(p), neueId), bestehend));
     } else if (w === 'eigener') {
       const kopie = { ...duplizierePlan(p), id: neueId() };
       aenderungen.push(...zerlegePlan({ ...kopie, feiertage: kopie.feiertage.map((f) => ({ ...f, id: neueId() })) }, neueId));
+    } else if (ziel.art === 'gleiche-id') {
+      const bestehend = gruppe.find((g) => g.id === p.id)!;
+      aenderungen.push(...nurFehlendes(zerlegePlan(mitFestenFeiertagsIds(p), neueId), bestehend, eintraege));
     } else {
       aenderungen.push(...ergaenze(p, gruppe.find((g) => g.id === ziel.zielPlanId)!));
     }

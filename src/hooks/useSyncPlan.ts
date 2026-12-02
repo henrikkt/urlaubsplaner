@@ -93,6 +93,7 @@ export function useSyncPlan(o: SyncOptionen): PlanZustand {
       merkeUebernahmeAngeboten: async () => {
         await aktionen?.merkeUebernahmeAngeboten();
       },
+      uebernahmeVorschau: async (lokal) => (await aktionen?.uebernahmeVorschau(lokal)) ?? [],
       uebernimm: async (lokal, wahl) => {
         await aktionen?.uebernimm(lokal, wahl);
       },
