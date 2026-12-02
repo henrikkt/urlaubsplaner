@@ -35,7 +35,7 @@ Etappe 7 entfällt bis auf den Ping (siehe unten). Nichts gepusht außer dem Bac
    (8 Tests Desktop, 2 Handy, ca. 1,3 min; braucht nur test1/test2). Der einzige Fehler lag im Test selbst: Das Abwählen
    der Vorschläge im Assistenten lief mit `.all()` ins Leere. Offen: Screenshots von Konto-Seite und Sync-Status
    (375/1280, hell/dunkel) ansehen, gern im Abschlussreview. test3 braucht nur `supabase:kurztest`.
-2. **Etappe 8:** Abschlussreview des Branches mit Opus, danach OK des Eigentümers für Push/Merge/Deploy.
+2. **Etappe 8:** Abschlussreview des Branches mit Opus (Brief liegt fertig im Ledger: `task-8.1-brief.md`), danach OK des Eigentümers für Push/Merge/Deploy.
    Für den Deploy brauchen GitHub Actions `VITE_SUPABASE_URL` und `VITE_SUPABASE_KEY` (Repo-Variablen), sonst
    baut Pages weiter die Gast-Version.
 3. **Um den 10.12.2026:** prüfen, ob das Supabase-Projekt dank Ping noch aktiv ist, und hier eintragen.
