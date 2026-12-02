@@ -5,6 +5,7 @@ import type { Plan } from '../lib/types';
 import { leererArbeitsbereich, type Arbeitsbereich } from '../speicher/arbeitsbereich';
 import { BrowserSpeicher, fordereDauerhaftAn, persistStatus, type PersistStatus } from '../speicher/browser';
 import type { SyncZustand } from '../sync/syncMotor';
+import type { Konfliktwahl } from '../sync/uebernahme';
 import { ServerSpeicher } from '../speicher/server';
 import { SPEICHER_MODUS } from '../speicher/speicher';
 
@@ -33,6 +34,11 @@ export interface PlanZustand {
   letzterAbgleich?: () => Promise<string | null>;
   ausgangAnzahl?: () => Promise<{ wartend: number; abgelehnt: number }>;
   abgelehnte?: () => Promise<{ schluessel: string; grund: string }[]>;
+  /** Wurde die Übernahme lokaler Pläne schon angeboten? (nur im Sync-Modus) */
+  uebernahmeAngeboten?: () => Promise<boolean>;
+  merkeUebernahmeAngeboten?: () => Promise<void>;
+  /** Lokale Gast-Pläne in den gemeinsamen Plan übernehmen (nur im Sync-Modus) */
+  uebernimm?: (lokal: Plan[], wahl: Record<string, Konfliktwahl>) => Promise<void>;
   aendere: (fn: (p: Plan) => Plan) => void;
   status: SpeicherStatus;
   hinweis: string | null;

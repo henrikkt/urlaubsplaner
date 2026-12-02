@@ -24,6 +24,8 @@ export interface SyncMeta {
   serverVersatz: number;
   /** Zeitpunkt des letzten Datei-Backups (ISO), nur wenn schon eines gemacht wurde */
   letztesBackup?: string;
+  /** Der Dialog „Lokale Pläne übernehmen“ wurde schon einmal angeboten (nur gesetzt, wenn true) */
+  uebernahmeAngeboten?: true;
 }
 
 const DB_VERSION = 1;
@@ -81,6 +83,7 @@ function pruefeMeta(roh: unknown): { meta: SyncMeta; geaendert: boolean } {
     ...(typeof r.letztesBackup === 'string' && !Number.isNaN(Date.parse(r.letztesBackup))
       ? { letztesBackup: r.letztesBackup }
       : {}),
+    ...(r.uebernahmeAngeboten === true ? { uebernahmeAngeboten: true as const } : {}),
   };
   return { meta, geaendert: !(geraetOk && hlcOk) || roh === undefined };
 }

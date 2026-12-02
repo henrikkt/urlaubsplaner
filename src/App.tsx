@@ -12,10 +12,12 @@ import { SyncStatus } from './components/SyncStatus';
 import { Startassistent } from './components/Startassistent';
 import { Uebersicht, VariantenUmschalter } from './components/Uebersicht';
 import { farbVariablen, Icon, type IconName } from './components/ui';
+import { ladeLokalePlaene, Uebernahme } from './components/Uebernahme';
 import { UpdateHinweis } from './components/UpdateHinweis';
 import { useBrowserPlan, useServerPlan, type PlanZustand, type SpeicherStatus } from './hooks/usePlan';
 import { geheZu, useRoute, type Route } from './hooks/useRoute';
 import { addiereTage, heuteISO } from './lib/datum';
+import type { Plan } from './lib/types';
 import { alleNamen, fuegeBlockHinzu, zeigeVarianten } from './lib/plan';
 import { KONTO_AUS, type KontoAnsicht } from './konto/konto';
 import { useKonto } from './konto/useKonto';
@@ -76,6 +78,27 @@ function AppInhalt({ zustand, konto }: { zustand: PlanZustand; konto: KontoAnsic
   const [neuVorlage, setNeuVorlage] = useState<NeuVorlage | null>(null);
   const [bearbeiteIds, setBearbeiteIds] = useState<string[] | null>(null);
   const [erfolg, setErfolg] = useState<{ text: string; nr: number } | null>(null);
+  const [uebernahme, setUebernahme] = useState<Plan[] | null>(null);
+
+  // Nach dem ersten Login (erster Abgleich fertig): lokale Pläne anbieten, einmal pro Konto und Gerät
+  const abgeglichen = zustand.modus === 'sync' && zustand.sync?.art === 'synchron';
+  useEffect(() => {
+    if (!abgeglichen || !zustand.bereit) return;
+    let weg = false;
+    void (async () => {
+      if (await zustand.uebernahmeAngeboten?.()) return;
+      const lokal = await ladeLokalePlaene();
+      if (weg) return;
+      if (lokal.length > 0) setUebernahme(lokal);
+      else await zustand.merkeUebernahmeAngeboten?.();
+    })();
+    return () => {
+      weg = true;
+    };
+    // nur einmal nach dem ersten Abgleich prüfen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abgeglichen, zustand.bereit]);
+  const oeffneUebernahme = useCallback(async () => setUebernahme(await ladeLokalePlaene()), []);
 
   // Erfolgsmeldung nach ein paar Sekunden wieder ausblenden
   useEffect(() => {
@@ -106,6 +129,7 @@ function AppInhalt({ zustand, konto }: { zustand: PlanZustand; konto: KontoAnsic
   if (!plan || route === 'neu') {
     return (
       <div style={farbVariablen(plan)}>
+        <Uebernahme lokal={uebernahme} zustand={zustand} onSchliessen={() => setUebernahme(null)} />
         <UpdateHinweis />
         {hinweis && (
           <div className="hinweis hinweis-info banner" role="status">
@@ -233,7 +257,7 @@ function AppInhalt({ zustand, konto }: { zustand: PlanZustand; konto: KontoAnsic
           {route === 'export' && <ExportImport zustand={zustand} />}
           {route === 'datenschutz' && <Datenschutz zustand={zustand} />}
           {route === 'hilfe' && <HilfeSeite />}
-          {route === 'konto' && konto.art !== 'aus' && <Konto konto={konto} zustand={zustand} />}
+          {route === 'konto' && konto.art !== 'aus' && <Konto konto={konto} zustand={zustand} onUebernehmen={() => void oeffneUebernahme()} />}
           {route === 'mehr' && <MehrSeite zustand={zustand} mitKonto={konto.art !== 'aus'} />}
         </main>
       </div>
@@ -248,6 +272,7 @@ function AppInhalt({ zustand, konto }: { zustand: PlanZustand; konto: KontoAnsic
           setErfolg({ text: `Eingetragen: ${b.name || 'Urlaub'}`, nr: Date.now() });
         }}
       />
+      <Uebernahme lokal={uebernahme} zustand={zustand} onSchliessen={() => setUebernahme(null)} />
       <BlockBearbeitenDialog ids={bearbeiteIds} plan={plan} aendere={aendere} onSchliessen={() => setBearbeiteIds(null)} />
 
       {/* Live-Bereich bleibt immer im DOM, damit Screenreader neue Meldungen zuverlässig vorlesen */}

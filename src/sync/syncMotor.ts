@@ -161,6 +161,11 @@ export class SyncMotor {
   async aendere(alt: Plan | null, neu: Plan): Promise<void> {
     const neueFeiertagsId = () => neueId('f');
     const aenderungen = alt ? diffPlan(alt, neu, neueFeiertagsId) : zerlegePlan(neu, neueFeiertagsId);
+    await this.schreibeAenderungen(aenderungen);
+  }
+
+  /** Eine fertige Liste von Änderungen schreiben (z. B. die Übernahme lokaler Pläne), mit Zeitstempeln und Ausgang */
+  async schreibeAenderungen(aenderungen: Aenderung[]): Promise<void> {
     if (aenderungen.length === 0) return;
     await this.sperre(() => this.schreibeLokal(aenderungen));
     this.meldeDaten(true);

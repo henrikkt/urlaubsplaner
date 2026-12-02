@@ -10,6 +10,7 @@
 import { duplizierePlan, neueId } from '../lib/plan';
 import type { Plan } from '../lib/types';
 import { eintragsSchluessel, setzePlaeneZusammen } from '../sync/eintraege';
+import { uebernahmeAenderungen, type Konfliktwahl } from '../sync/uebernahme';
 import { LokaleSyncDb } from '../sync/lokaleDb';
 import type { SyncMotor, SyncZustand } from '../sync/syncMotor';
 import type { PlanInfo, SpeicherStatus } from './usePlan';
@@ -288,6 +289,22 @@ export class SyncPlanAktionen {
   };
 
   allePlaene = (): Plan[] => [...this.plaene];
+
+  /** Wurde der Dialog „Lokale Pläne übernehmen“ schon einmal angeboten? */
+  uebernahmeAngeboten = async (): Promise<boolean> => (await this.db.meta()).uebernahmeAngeboten === true;
+
+  merkeUebernahmeAngeboten = (): Promise<void> => this.einreihen(() => this.db.setzeMeta({ uebernahmeAngeboten: true }));
+
+  /**
+   * Übernimmt lokale Gast-Pläne in den gemeinsamen Plan (Wahl pro Plan-ID, siehe `uebernahmeAenderungen`).
+   * Die Gast-Daten werden nur gelesen, nie verändert. Danach gilt der Dialog als angeboten.
+   */
+  uebernimm = (lokal: Plan[], wahl: Record<string, Konfliktwahl>): Promise<void> =>
+    this.einreihen(async () => {
+      const aenderungen = uebernahmeAenderungen(lokal, this.plaene, wahl, () => neueId('f'));
+      await this.motor.schreibeAenderungen(aenderungen);
+      await this.db.setzeMeta({ uebernahmeAngeboten: true });
+    });
 
   /** Gleicht sofort ab (für „Erst synchronisieren“ vor dem Abmelden) */
   synchronisiereJetzt = (): Promise<void> => this.motor.synchronisiereJetzt();

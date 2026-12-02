@@ -2864,3 +2864,39 @@ main > section {
     margin-left: 0;
   }
 }
+
+/* Lokale Pläne übernehmen: Klickflächen mindestens 44 px */
+.uebernahme-liste {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 10px;
+}
+.uebernahme-zeile {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--rand);
+  border-radius: var(--radius-klein);
+}
+.uebernahme-wahl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.uebernahme-wahl input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--akzent);
+}
+.uebernahme-wahl .hilfe {
+  display: block;
+}
+.uebernahme-zeile select,
+.uebernahme-knopf {
+  min-height: 44px;
+}

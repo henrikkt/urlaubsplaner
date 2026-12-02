@@ -111,6 +111,16 @@ describe('LokaleSyncDb', () => {
     db.schliesse();
   });
 
+  it('meta speichert uebernahmeAngeboten nur als true', async () => {
+    const db = await LokaleSyncDb.oeffne('uebernahme-meta');
+    expect((await db.meta()).uebernahmeAngeboten).toBeUndefined();
+    await db.setzeMeta({ uebernahmeAngeboten: true });
+    expect((await db.meta()).uebernahmeAngeboten).toBe(true);
+    await db.setzeMeta({ uebernahmeAngeboten: 'ja' as unknown as true });
+    expect((await db.meta()).uebernahmeAngeboten).toBeUndefined();
+    db.schliesse();
+  });
+
   it('meta speichert letztesBackup und verwirft einen ungültigen Wert', async () => {
     const db = await LokaleSyncDb.oeffne(neueUser());
     expect((await db.meta()).letztesBackup).toBeUndefined();

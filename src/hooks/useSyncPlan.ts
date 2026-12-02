@@ -89,6 +89,13 @@ export function useSyncPlan(o: SyncOptionen): PlanZustand {
       loescheAlles: async () => {
         await aktionen?.loescheAlles();
       },
+      uebernahmeAngeboten: async () => (await aktionen?.uebernahmeAngeboten()) ?? true,
+      merkeUebernahmeAngeboten: async () => {
+        await aktionen?.merkeUebernahmeAngeboten();
+      },
+      uebernimm: async (lokal, wahl) => {
+        await aktionen?.uebernimm(lokal, wahl);
+      },
       sync: stand.sync,
       letzterAbgleich: async () => (await aktionen?.letzterAbgleich()) ?? null,
       ausgangAnzahl: async () => (await aktionen?.ausgangAnzahl()) ?? { wartend: 0, abgelehnt: 0 },

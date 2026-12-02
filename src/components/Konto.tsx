@@ -288,7 +288,7 @@ function KontoLoeschen({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZ
   );
 }
 
-export function Konto({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZustand }) {
+export function Konto({ konto, zustand, onUebernehmen }: { konto: KontoAnsicht; zustand: PlanZustand; onUebernehmen?: () => void }) {
   return (
     <section aria-labelledby="titel-konto" className="text-seite konto-seite">
       <div className="seitenkopf">
@@ -322,6 +322,18 @@ export function Konto({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZu
               <dd>{konto.gruppe ? konto.gruppe.name : 'Dein Konto ist noch keinem gemeinsamen Plan zugeordnet.'}</dd>
             </dl>
           </article>
+          {zustand.modus === 'sync' && onUebernehmen && (
+            <article className="karte">
+              <h2>Lokale Pläne</h2>
+              <p>
+                Übernimm Pläne, die bisher nur auf diesem Gerät lagen, in den gemeinsamen Plan. Du siehst vorher, was passiert. Deine
+                Pläne auf diesem Gerät bleiben zusätzlich erhalten.
+              </p>
+              <button type="button" className="btn" onClick={onUebernehmen}>
+                Lokale Pläne übernehmen
+              </button>
+            </article>
+          )}
           <article className="karte">
             <h2>Kennwort ändern</h2>
             <KennwortAendern konto={konto} />

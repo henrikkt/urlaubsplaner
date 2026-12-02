@@ -299,3 +299,25 @@ describe('SyncPlanAktionen.ausgangAnzahl', () => {
     expect(danach.wartend).toBe(mitNeuem.wartend - 1);
   });
 });
+
+describe('SyncPlanAktionen.uebernimm', () => {
+  it('übernimmt lokale Pläne, setzt uebernahmeAngeboten und ist wiederholbar ohne Doppelte', async () => {
+    const { a, db } = await gestartet();
+    expect(await a.uebernahmeAngeboten()).toBe(false);
+    const lokal = [{ ...testplan(), id: 'gast-1' }];
+    await a.uebernimm(lokal, {});
+    expect(a.stand.plaene.map((p) => p.id)).toEqual(['gast-1']);
+    expect(await a.uebernahmeAngeboten()).toBe(true);
+    const anzahl = (await db.alleEintraege()).length;
+    await a.uebernimm(lokal, {});
+    expect(a.allePlaene()).toHaveLength(1);
+    expect((await db.alleEintraege()).length).toBe(anzahl);
+  });
+
+  it('merkeUebernahmeAngeboten setzt nur das Kennzeichen', async () => {
+    const { a, db } = await gestartet();
+    await a.merkeUebernahmeAngeboten();
+    expect((await db.meta()).uebernahmeAngeboten).toBe(true);
+    expect(a.allePlaene()).toEqual([]);
+  });
+});
