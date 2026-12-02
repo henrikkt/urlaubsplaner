@@ -68,7 +68,11 @@ describe.skipIf(!vorhanden)('Supabase-Transport (echtes Projekt)', () => {
     const dbA = await LokaleSyncDb.oeffne(`remote-a-${Date.now()}`);
     const dbB = await LokaleSyncDb.oeffne(`remote-b-${Date.now()}`);
     const a = new SyncMotor({ db: dbA, transport: supabaseTransport(sb1), gruppeId });
-    const b = new SyncMotor({ db: dbB, transport: supabaseTransport(sb2), gruppeId });
+    // Zählt die Hinweise von Realtime bei B (der erste kommt mit der Abo-Bestätigung)
+    let hinweise = 0;
+    const innen = supabaseTransport(sb2);
+    const transportB = { ...innen, beiAenderung: (g: string, fn: () => void) => innen.beiAenderung(g, () => (hinweise++, fn())) };
+    const b = new SyncMotor({ db: dbB, transport: transportB, gruppeId });
     offen.push(
       () => a.stop(),
       () => b.stop(),
@@ -77,9 +81,12 @@ describe.skipIf(!vorhanden)('Supabase-Transport (echtes Projekt)', () => {
     );
     a.start();
     b.start();
-    await new Promise((ok) => setTimeout(ok, 2000)); // Kanäle anmelden lassen
+    expect(await warte(async () => hinweise >= 1, 10_000)).toBe(true); // Abo von B ist bestätigt
+    const vorher = hinweise;
     await a.aendere(null, testplan());
     const angekommen = await warte(async () => setzePlaeneZusammen(await dbB.alleEintraege(), {}).plaene.length === 1, 10_000);
     expect(angekommen).toBe(true);
+    // Realtime hat geliefert (nicht nur der Takt des Motors)
+    expect(hinweise).toBeGreaterThan(vorher);
   }, 30_000);
 });

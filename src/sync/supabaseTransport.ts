@@ -118,10 +118,15 @@ export function supabaseTransport(sb: SupabaseClient): SyncTransport {
     },
 
     beiAenderung(gruppeId, fn) {
+      // Sobald das Abo steht, einmal nachfragen: Änderungen während des Anmeldens kommen sonst nicht an.
+      // Bei CHANNEL_ERROR / TIMED_OUT bleibt es still, der 60-s-Takt des Motors holt dann nach.
+      // (supabase-js ruft realtime.setAuth selbst auf; unser Handler oben ist nur eine zusätzliche Absicherung.)
       const kanal = sb
         .channel(`eintraege-${gruppeId}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'eintraege', filter: `gruppe_id=eq.${gruppeId}` }, () => fn())
-        .subscribe();
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') fn();
+        });
       return () => {
         void sb.removeChannel(kanal);
       };

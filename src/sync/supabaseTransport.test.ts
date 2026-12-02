@@ -16,7 +16,7 @@ function fake(o: { rpc?: Antwort | Error; abfrage?: Antwort | Error } = {}) {
   let authFn: ((e: string, s: unknown) => void) | null = null;
   const kanal = {
     on: vi.fn((...a: unknown[]) => (merke('on', ...a), kanal)),
-    subscribe: vi.fn(() => kanal),
+    subscribe: vi.fn((_fn?: (status: string) => void) => kanal),
   };
   const sb = {
     rpc: (...a: unknown[]) => (merke('rpc', ...a), antwort(o.rpc)),
@@ -106,6 +106,18 @@ describe('supabaseTransport', () => {
     expect(fn).toHaveBeenCalledTimes(1);
     ab();
     expect(roh.removeChannel).toHaveBeenCalledWith(kanal);
+  });
+
+  it('meldet sich nach bestätigtem Abo einmal, bei Fehlern nicht', () => {
+    const { sb, kanal } = fake();
+    const fn = vi.fn();
+    supabaseTransport(sb).beiAenderung('g1', fn);
+    const status = kanal.subscribe.mock.calls[0][0] as (s: string) => void;
+    status('CHANNEL_ERROR');
+    status('TIMED_OUT');
+    expect(fn).not.toHaveBeenCalled();
+    status('SUBSCRIBED');
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it('gibt Realtime das neue Token, einmal je Client', () => {
