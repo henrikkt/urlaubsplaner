@@ -18,6 +18,7 @@ Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer u
 - Aufgabe 3.1: Lokale Sync-Datenbank (`src/sync/lokaleDb.ts`, IndexedDB pro Konto: Einträge, Ausgang, Meta) mit Tests; `wendeAn` atomar, kaputte Uhr wird beim Laden zurückgesetzt.
 - Aufgabe 3.2: Abgleich-Motor (`src/sync/syncMotor.ts`) und Testserver im Arbeitsspeicher (`src/sync/transport.ts`, `SpeicherServer`, gleiche Regeln wie `sync_schreiben`); Tests mit zwei Geräten, offline, Uhrabweichung, Pakete zu 500; `wendeAn` hat dafür optionale Parameter für abgelehnte Zeilen und das Entfernen alter Ausgangszeilen.
 - Aufgabe 3.3: Supabase-Anbindung (`src/konto/supabase.ts` mit dynamischem Import und `SYNC_VERFUEGBAR`, `src/sync/supabaseTransport.ts` mit Fehlerabbildung offline/anmeldung/server, Realtime-Kanal und Token-Weitergabe); Unit-Tests mit Ersatz-Client, Remote-Test (`*.remote.test.ts`, ohne `.env.local` übersprungen, noch nie gegen das echte Projekt gelaufen). Haupt-Bundle enthält kein "supabase".
+- Aufgabe 3.4: Sync-Modus in der App (`src/hooks/syncPlanAktionen.ts` als React-freie Logik mit Tests, `useSyncPlan` als dünner Mantel, `usePlan` mit `modus: 'sync'` und `sync`, `App.tsx` gliedert in `MitBrowser`/`MitServer`/`MitSync`, Löschfrage im Sync-Modus, `letztesBackup` in `meta`). MitSync ist noch nicht erreichbar (Login folgt in 4.1). **Etappe 3 abgeschlossen.**
 
 ## Nächster Schritt
 

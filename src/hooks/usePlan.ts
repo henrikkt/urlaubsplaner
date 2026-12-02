@@ -4,6 +4,7 @@ import { pruefePlan } from '../lib/schema';
 import type { Plan } from '../lib/types';
 import { leererArbeitsbereich, type Arbeitsbereich } from '../speicher/arbeitsbereich';
 import { BrowserSpeicher, fordereDauerhaftAn, persistStatus, type PersistStatus } from '../speicher/browser';
+import type { SyncZustand } from '../sync/syncMotor';
 import { ServerSpeicher } from '../speicher/server';
 import { SPEICHER_MODUS } from '../speicher/speicher';
 
@@ -22,7 +23,9 @@ export interface PlanZustand {
   plan: Plan | null;
   plaene: PlanInfo[];
   mehrerePlaene: boolean;
-  modus: 'browser' | 'server';
+  modus: 'browser' | 'server' | 'sync';
+  /** Zustand des Abgleichs (nur im Sync-Modus) */
+  sync?: SyncZustand;
   aendere: (fn: (p: Plan) => Plan) => void;
   status: SpeicherStatus;
   hinweis: string | null;
@@ -58,7 +61,7 @@ function holeBrowserSpeicher(): BrowserSpeicher {
   return browserSpeicher;
 }
 
-function useBrowserPlan(): PlanZustand {
+export function useBrowserPlan(): PlanZustand {
   const speicher = holeBrowserSpeicher();
   const [ab, setAb] = useState<Arbeitsbereich | null>(null);
   const [status, setStatus] = useState<SpeicherStatus>('laden');
@@ -263,7 +266,7 @@ function schreibeLokal(stand: LokalerStand) {
 
 let serverSpeicher: ServerSpeicher | null = null;
 
-function useServerPlan(): PlanZustand {
+export function useServerPlan(): PlanZustand {
   serverSpeicher ??= new ServerSpeicher();
   const speicher = serverSpeicher;
   const [plan, setPlan] = useState<Plan | null>(null);

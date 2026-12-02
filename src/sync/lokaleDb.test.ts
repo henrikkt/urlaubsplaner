@@ -111,6 +111,16 @@ describe('LokaleSyncDb', () => {
     db.schliesse();
   });
 
+  it('meta speichert letztesBackup und verwirft einen ungültigen Wert', async () => {
+    const db = await LokaleSyncDb.oeffne(neueUser());
+    expect((await db.meta()).letztesBackup).toBeUndefined();
+    await db.setzeMeta({ letztesBackup: '2027-01-15T12:00:00.000Z' });
+    expect((await db.meta()).letztesBackup).toBe('2027-01-15T12:00:00.000Z');
+    await db.setzeMeta({ letztesBackup: 'kein Datum' });
+    expect((await db.meta()).letztesBackup).toBeUndefined();
+    db.schliesse();
+  });
+
   it('meta liefert beim ersten Mal einen frischen Zustand und behält die Geräte-ID', async () => {
     const user = neueUser();
     const db = await LokaleSyncDb.oeffne(user);

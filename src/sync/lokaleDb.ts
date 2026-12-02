@@ -22,6 +22,8 @@ export interface SyncMeta {
   letzterAbgleich: string | null;
   /** Serverzeit minus Geräteuhr in ms (zuletzt gelernt); 0, solange unbekannt */
   serverVersatz: number;
+  /** Zeitpunkt des letzten Datei-Backups (ISO), nur wenn schon eines gemacht wurde */
+  letztesBackup?: string;
 }
 
 const DB_VERSION = 1;
@@ -76,6 +78,9 @@ function pruefeMeta(roh: unknown): { meta: SyncMeta; geaendert: boolean } {
     ansicht: typeof r.ansicht === 'object' && r.ansicht !== null && !Array.isArray(r.ansicht) ? r.ansicht : {},
     letzterAbgleich: typeof r.letzterAbgleich === 'string' ? r.letzterAbgleich : null,
     serverVersatz: Number.isSafeInteger(r.serverVersatz) ? (r.serverVersatz as number) : 0,
+    ...(typeof r.letztesBackup === 'string' && !Number.isNaN(Date.parse(r.letztesBackup))
+      ? { letztesBackup: r.letztesBackup }
+      : {}),
   };
   return { meta, geaendert: !(geraetOk && hlcOk) || roh === undefined };
 }

@@ -11,11 +11,13 @@ import { Startassistent } from './components/Startassistent';
 import { Uebersicht, VariantenUmschalter } from './components/Uebersicht';
 import { farbVariablen, Icon, type IconName } from './components/ui';
 import { UpdateHinweis } from './components/UpdateHinweis';
-import { usePlan, type SpeicherStatus } from './hooks/usePlan';
+import { useBrowserPlan, useServerPlan, type PlanZustand, type SpeicherStatus } from './hooks/usePlan';
+import { useSyncPlan, type SyncOptionen } from './hooks/useSyncPlan';
 import { geheZu, useRoute, type Route } from './hooks/useRoute';
 import { addiereTage, heuteISO } from './lib/datum';
 import { alleNamen, fuegeBlockHinzu, zeigeVarianten } from './lib/plan';
 import { backupFaellig } from './speicher/arbeitsbereich';
+import { SPEICHER_MODUS } from './speicher/speicher';
 
 const NAVIGATION: { route: Route; text: string; kurz: string; icon: IconName; nur?: 'desktop' | 'handy' }[] = [
   { route: 'uebersicht', text: 'Übersicht', kurz: 'Übersicht', icon: 'uebersicht' },
@@ -61,8 +63,7 @@ function BackupBanner({ onBackup }: { onBackup: () => void }) {
   );
 }
 
-export function App() {
-  const zustand = usePlan();
+function AppInhalt({ zustand }: { zustand: PlanZustand }) {
   const { plan, aendere, status, hinweis, schliesseHinweis } = zustand;
   const route = useRoute();
   const [neuVorlage, setNeuVorlage] = useState<NeuVorlage | null>(null);
@@ -250,4 +251,22 @@ export function App() {
       </div>
     </div>
   );
+}
+
+function MitBrowser() {
+  return <AppInhalt zustand={useBrowserPlan()} />;
+}
+
+function MitServer() {
+  return <AppInhalt zustand={useServerPlan()} />;
+}
+
+/** Gemeinsamer Plan mit Konto. Der Login-Einstieg folgt mit der Kontoverwaltung (Aufgabe 4.1). */
+export function MitSync(props: SyncOptionen) {
+  return <AppInhalt zustand={useSyncPlan(props)} />;
+}
+
+/** Wählt den Modus: Server (Build-Einstellung) oder Browser (Gast). Sync wird erst nach dem Login gewählt. */
+export function App() {
+  return SPEICHER_MODUS === 'server' ? <MitServer /> : <MitBrowser />;
 }

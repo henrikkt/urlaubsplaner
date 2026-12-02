@@ -70,7 +70,9 @@ function PlaeneKarte({ zustand }: { zustand: PlanZustand }) {
               onClick={() => {
                 if (
                   window.confirm(
-                    `Plan „${p.name}“ wirklich löschen?\n\nAlle Urlaubsblöcke dieses Plans gehen verloren. Das kann nicht rückgängig gemacht werden.`,
+                    zustand.modus === 'sync'
+                      ? `Plan „${p.name}“ für alle Mitglieder löschen?\n\nAlle Urlaubsblöcke dieses Plans gehen verloren. Das kann nicht rückgängig gemacht werden.`
+                      : `Plan „${p.name}“ wirklich löschen?\n\nAlle Urlaubsblöcke dieses Plans gehen verloren. Das kann nicht rückgängig gemacht werden.`,
                   )
                 )
                   zustand.loeschePlan(p.id);
