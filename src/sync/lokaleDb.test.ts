@@ -231,4 +231,20 @@ describe('LokaleSyncDb', () => {
     a.schliesse();
     b.schliesse();
   });
+
+  it('wendeAn legt Zeilen als abgelehnt ab und entfernt Ausgangszeilen in derselben Transaktion', async () => {
+    const db = await LokaleSyncDb.oeffne(neueUser());
+    await db.wendeAn([schreibung('p1', 'Alex', 1)], true);
+    const [alt] = await db.ausgang();
+    await db.wendeAn([schreibung('p2', 'Sam', 2), schreibung('p3', 'Kim', 3)], true, {
+      abgelehnt: [undefined, 'ungültig: Test'],
+      entferneNrs: [alt.nr as number],
+    });
+    const ausgang = await db.ausgang();
+    expect(ausgang.map((z) => [z.schreibung.id, z.abgelehnt])).toEqual([
+      ['p2', undefined],
+      ['p3', 'ungültig: Test'],
+    ]);
+    db.schliesse();
+  });
 });

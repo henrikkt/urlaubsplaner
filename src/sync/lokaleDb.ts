@@ -103,18 +103,30 @@ export class LokaleSyncDb {
     return anfrage(tx.objectStore('eintraege').getAll() as IDBRequest<Eintrag[]>);
   }
 
-  /** Alle Schreibungen zusammenführen und optional in den Ausgang legen, in einer Transaktion */
-  async wendeAn(schreibungen: Schreibung[], inAusgang: boolean): Promise<void> {
+  /**
+   * Alle Schreibungen zusammenführen und optional in den Ausgang legen, in einer Transaktion.
+   * `optionen.abgelehnt` (parallel zu `schreibungen`) legt Zeilen gleich als abgelehnt ab,
+   * `optionen.entferneNrs` löscht Ausgangszeilen in derselben Transaktion.
+   */
+  async wendeAn(
+    schreibungen: Schreibung[],
+    inAusgang: boolean,
+    optionen: { abgelehnt?: (string | undefined)[]; entferneNrs?: number[] } = {},
+  ): Promise<void> {
     const tx = this.db.transaction(['eintraege', 'ausgang'], 'readwrite');
     const ende = transaktionEnde(tx);
     try {
       const eintraege = tx.objectStore('eintraege');
       const ausgang = tx.objectStore('ausgang');
-      for (const s of schreibungen) {
+      for (const nr of optionen.entferneNrs ?? []) ausgang.delete(nr);
+      for (const [i, s] of schreibungen.entries()) {
         const schluessel = eintragsSchluessel(s);
         const vorher = (await anfrage(eintraege.get(schluessel))) as Eintrag | undefined;
         eintraege.put(fuehreZusammen(vorher, s), schluessel);
-        if (inAusgang) ausgang.add({ schreibung: s });
+        if (inAusgang) {
+          const grund = optionen.abgelehnt?.[i];
+          ausgang.add(grund === undefined ? { schreibung: s } : { schreibung: s, abgelehnt: grund });
+        }
       }
     } catch (fehler) {
       // Fehler mitten drin: alles verwerfen, nichts bleibt halb geschrieben

@@ -16,6 +16,7 @@ Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer u
 - Aufgabe 2.2: Migration `supabase/migrations/0001_grundlage.sql` (Tabellen, RLS, `sync_schreiben`, `ping`, `meine_gruppe`, `konto_loeschen`, `testgruppe_leeren`, Rolle `backup_leser`, Publication), `supabase/einrichtung.sql` (Platzhalter) und SQL-Tests mit PGlite (`supabase/tests/`, gemeinsame Merge-Fälle mit der TypeScript-Regel) erledigt.
 - Aufgabe 2.3 (Schritt 1 und 3): Einrichtungsanleitung `docs/supabase-einrichtung.md`, `.env.example` (ohne Werte, per `!.env.example` nicht ignoriert), Kurztest `scripts/supabase-kurztest.mjs` (Skript `supabase:kurztest`, Prüfungen a bis g, Exit 0/1/2, Exit 2 lokal geprüft), `@supabase/supabase-js` als Laufzeitabhängigkeit (noch nicht in `src/` verwendet). Das Konto test3 wird von Prüfung (g) verbraucht und muss vor einem Wiederholen neu angelegt werden.
 - Aufgabe 3.1: Lokale Sync-Datenbank (`src/sync/lokaleDb.ts`, IndexedDB pro Konto: Einträge, Ausgang, Meta) mit Tests; `wendeAn` atomar, kaputte Uhr wird beim Laden zurückgesetzt.
+- Aufgabe 3.2: Abgleich-Motor (`src/sync/syncMotor.ts`) und Testserver im Arbeitsspeicher (`src/sync/transport.ts`, `SpeicherServer`, gleiche Regeln wie `sync_schreiben`); Tests mit zwei Geräten, offline, Uhrabweichung, Pakete zu 500; `wendeAn` hat dafür optionale Parameter für abgelehnte Zeilen und das Entfernen alter Ausgangszeilen.
 
 ## Nächster Schritt
 
