@@ -2,7 +2,7 @@
 
 ## Stand
 
-Etappe 0 und Etappe 1 sowie Aufgaben 2.1, 2.2, 4.1 und 4.2 sind erledigt. Aufgabe 2.3 Schritt 1 und 3 sind erledigt. **WARTET auf den Eigentümer:** Supabase einrichten nach `docs/supabase-einrichtung.md`, danach `npm run supabase:kurztest` (Schritt 4 folgt).
+Etappe 0 und Etappe 1 sowie Aufgaben 2.1, 2.2, 4.1, 4.2 und 4.3 sind erledigt. Aufgabe 2.3 Schritt 1 und 3 sind erledigt. **WARTET auf den Eigentümer:** Supabase einrichten nach `docs/supabase-einrichtung.md`, danach `npm run supabase:kurztest` (Schritt 4 folgt).
 Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer und Publication, SQL-Tests in 2.2 laufen mit PGlite (Bericht: `.superpowers/sdd/2026-12-02-gemeinsamer-plan/task-2.1-report.md`).
 
 ## Erledigt
@@ -21,6 +21,7 @@ Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer u
 - Aufgabe 3.4: Sync-Modus in der App (`src/hooks/syncPlanAktionen.ts` als React-freie Logik mit Tests, `useSyncPlan` als dünner Mantel, `usePlan` mit `modus: 'sync'` und `sync`, `App.tsx` gliedert in `MitBrowser`/`MitServer`/`MitSync`, Löschfrage im Sync-Modus, `letztesBackup` in `meta`). MitSync ist noch nicht erreichbar (Login folgt in 4.1). **Etappe 3 abgeschlossen.**
 - Aufgabe 4.1: Konto und Login (`src/konto/konto.ts` als React-freie Logik `KontoDienst` mit Tests, `useKonto.ts` als dünner Mantel, `src/components/Konto.tsx`, Route `konto`, Navigation nur bei `SYNC_VERFUEGBAR`). `App` wählt: angemeldet mit Gruppe → `MitSync` (lazy `SyncWurzel.tsx`, zieht Supabase nach), sonst `MitBrowser`; solange die Sitzung geprüft wird, zeigt die App den Ladehinweis. Abmelden warnt bei offenem Ausgang („Erst synchronisieren“ / „Trotzdem abmelden“). Konto löschen ist ein Platzhalter (4.3). Gast-Bundle ohne Supabase, E2E (Gast) grün. Fix-Runde 1: Start mit Zeitlimit (5 s), offline bleibt man mit der gemerkten Gruppe angemeldet (`urlaubsplaner-letzter-nutzer`), späte Sitzungsereignisse rücken den Stand gerade.
 - Aufgabe 4.2: Sync-Status und Plan-Umschalter in der Kopfzeile (`src/components/SyncStatus.tsx` mit Detaildialog, `syncStatusText.ts` als reine Zuordnung mit Test, `abgelehnte()` in `SyncPlanAktionen`/`PlanZustand`). Der Status erscheint nur im Sync-Modus und ersetzt dort die alte Speicheranzeige; der Umschalter (`<select>`, 44 px) war schon da und zeigt sich ab 2 Plänen auch im Gast-Modus. E2E-Prüfung bei 375 px ergänzt (Gast, 2 Pläne, kein Überlauf), 20 E2E grün, Gast-Bundle ohne Supabase.
+- Aufgabe 4.3: Konto löschen (`KontoDienst.loescheKonto(bestaetigung)`, Dialog in `Konto.tsx`). Erst Angebot „Vorher Backup speichern“ (`exportiereBackup`, im Sync-Modus die sichtbaren Gruppenpläne), Warnung bei ungesendeten Änderungen, dann `LÖSCHEN` eintippen (Knopf bleibt sonst aus, die Logik lehnt ebenfalls ab). `rpc('konto_loeschen')`; bei Fehler Text („Zum Löschen brauchst du Internet.“ o. ä.) und lokal nichts gelöscht. Nach Erfolg wird lokal so weit wie möglich geräumt (DB, Merkzettel, `signOut({scope:'local'})`), Fehler dabei ändern nichts: Ziel ist immer „gast“. Tests mit nachgebildetem Client, 20 E2E grün, Gast-Bundle ohne Supabase.
 
 ## Nächster Schritt
 

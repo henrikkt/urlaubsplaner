@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import type { PlanZustand } from '../hooks/usePlan';
-import { MIN_KENNWORT, type KontoAnsicht } from '../konto/konto';
+import { LOESCH_WORT, MIN_KENNWORT, type KontoAnsicht } from '../konto/konto';
+import { exportiereBackup } from './ExportImport';
+import { Dialog } from './ui';
 
 function Anmeldung({ konto }: { konto: KontoAnsicht }) {
   const [email, setEmail] = useState('');
@@ -200,6 +202,92 @@ function Abmelden({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZustan
   );
 }
 
+function KontoLoeschen({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZustand }) {
+  const [offen, setOffen] = useState(false);
+  const [eingabe, setEingabe] = useState('');
+  const [laeuft, setLaeuft] = useState(false);
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [gesichert, setGesichert] = useState(false);
+  const wartend = zustand.sync && 'wartend' in zustand.sync ? zustand.sync.wartend : 0;
+
+  const schliessen = () => {
+    if (laeuft) return;
+    setOffen(false);
+    setEingabe('');
+    setFehler(null);
+  };
+
+  const loeschen = async (e: FormEvent) => {
+    e.preventDefault();
+    if (eingabe !== LOESCH_WORT) return;
+    setLaeuft(true);
+    setFehler(null);
+    const ergebnis = await konto.loescheKonto(eingabe);
+    // Bei Erfolg ist die Seite schon weg (Gast); sonst bleibt der Dialog mit dem Fehlertext stehen
+    setLaeuft(false);
+    if (ergebnis !== null) setFehler(ergebnis);
+  };
+
+  return (
+    <>
+      <button type="button" className="btn btn-gefahr" onClick={() => setOffen(true)}>
+        Konto löschen
+      </button>
+      <Dialog offen={offen} titel="Konto löschen" onSchliessen={schliessen}>
+        <form onSubmit={(e) => void loeschen(e)} className="konto-formular">
+          <p>
+            Deine gemeinsamen Pläne bleiben für die anderen Mitglieder erhalten. Bist du das letzte Mitglied, werden sie gelöscht.
+          </p>
+          <p>Dein Konto selbst wird endgültig gelöscht, das lässt sich nicht rückgängig machen.</p>
+          {wartend > 0 && (
+            <p className="hinweis hinweis-warn" role="alert">
+              <strong>Es gibt noch Änderungen, die nicht gesendet sind.</strong> Sie gehen verloren, weil dein Konto gelöscht wird.
+            </p>
+          )}
+          <div className="aktionen">
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                exportiereBackup(zustand);
+                setGesichert(true);
+              }}
+            >
+              Vorher Backup speichern
+            </button>
+            {gesichert && <span role="status">Backup gespeichert.</span>}
+          </div>
+          <div className="feld">
+            <label htmlFor="konto-loeschen-wort">Tippe zur Bestätigung {LOESCH_WORT} ein</label>
+            <input
+              id="konto-loeschen-wort"
+              type="text"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={eingabe}
+              onChange={(e) => setEingabe(e.target.value)}
+            />
+          </div>
+          {fehler && (
+            <p className="hinweis hinweis-warn" role="alert">
+              {fehler}
+            </p>
+          )}
+          <div className="dialog-fuss">
+            <button type="button" className="btn" disabled={laeuft} onClick={schliessen}>
+              Abbrechen
+            </button>
+            <button type="submit" className="btn btn-gefahr" disabled={laeuft || eingabe !== LOESCH_WORT}>
+              {laeuft ? 'Einen Moment …' : 'Konto endgültig löschen'}
+            </button>
+          </div>
+        </form>
+      </Dialog>
+    </>
+  );
+}
+
 export function Konto({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZustand }) {
   return (
     <section aria-labelledby="titel-konto" className="text-seite konto-seite">
@@ -245,7 +333,8 @@ export function Konto({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZu
           </article>
           <article className="karte">
             <h2>Konto löschen</h2>
-            <p>Das Löschen des Kontos folgt in Kürze. Bis dahin kann die Person, die dich eingeladen hat, es für dich erledigen.</p>
+            <p>Dein Konto wird endgültig gelöscht. Deine Pläne als Gast bleiben auf diesem Gerät.</p>
+            <KontoLoeschen konto={konto} zustand={zustand} />
           </article>
         </>
       )}

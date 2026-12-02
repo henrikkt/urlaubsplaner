@@ -73,7 +73,7 @@ export function useKonto(): KontoAnsicht {
       anmelden: (e, k) => d.anmelden(e, k),
       abmelden: (o) => d.abmelden(o),
       aendereKennwort: (n) => d.aendereKennwort(n),
-      loescheKonto: () => d.loescheKonto(),
+      loescheKonto: (b) => d.loescheKonto(b),
     };
   }, [d, zustand]);
 }

@@ -22,7 +22,8 @@ export interface KontoAktionen {
   abmelden(o?: { trotzWartender?: boolean }): Promise<'ok' | 'wartend'>;
   /** `null` = geändert, sonst ein Fehlertext */
   aendereKennwort(neu: string): Promise<string | null>;
-  loescheKonto(): Promise<string | null>;
+  /** Nur mit der Eingabe `LÖSCHEN`; `null` = gelöscht, sonst ein Fehlertext */
+  loescheKonto(bestaetigung: string): Promise<string | null>;
 }
 
 export type KontoAnsicht = KontoZustand & KontoAktionen;
@@ -114,6 +115,14 @@ function kennwortFehlerText(fehler: unknown, online: boolean): string {
   if (f.code === 'weak_password') return 'Dieses Kennwort ist zu leicht zu erraten. Nimm ein längeres oder ungewöhnlicheres.';
   if (!online || istNetzFehler(fehler)) return 'Zum Ändern des Kennworts brauchst du Internet.';
   return 'Das Kennwort konnte gerade nicht geändert werden. Bitte versuch es gleich noch einmal.';
+}
+
+/** Das Wort, das man zum Löschen des Kontos eintippen muss */
+export const LOESCH_WORT = 'LÖSCHEN';
+
+function loeschFehlerText(fehler: unknown, online: boolean): string {
+  if (!online || istNetzFehler(fehler)) return 'Zum Löschen brauchst du Internet.';
+  return 'Das Konto konnte gerade nicht gelöscht werden. Bitte versuch es gleich noch einmal.';
 }
 
 const gruppeSchluessel = (userId: string) => `urlaubsplaner-gruppe-${userId}`;
@@ -334,9 +343,47 @@ export class KontoDienst implements KontoAktionen {
     }
   }
 
-  /** Kommt mit Aufgabe 4.3 (Edge Function); die Oberfläche bietet es bis dahin nicht an */
-  async loescheKonto(): Promise<string | null> {
-    return 'Das Löschen des Kontos ist noch nicht freigeschaltet.';
+  /**
+   * Löscht das Konto auf dem Server und danach alles Lokale. Nur mit der Eingabe `LÖSCHEN`.
+   * `null` = gelöscht (Zustand ist dann „gast“), sonst ein Fehlertext; bei einem Fehler bleibt lokal alles stehen.
+   */
+  async loescheKonto(bestaetigung: string): Promise<string | null> {
+    const vorher = this.z;
+    if (vorher.art !== 'angemeldet') return 'Dafür musst du angemeldet sein.';
+    if (bestaetigung !== LOESCH_WORT) return `Bitte tippe zur Sicherheit ${LOESCH_WORT} ein.`;
+
+    // Während des Löschens keine Rückrufe des Clients (SIGNED_OUT) verarbeiten
+    this.abmeldend = true;
+    try {
+      try {
+        const client = await this.d.holeClient();
+        const { error } = await client.rpc('konto_loeschen');
+        if (error) return loeschFehlerText(error, this.d.istOnline());
+      } catch (e) {
+        return loeschFehlerText(e, this.d.istOnline());
+      }
+
+      // Ab hier ist das Konto auf dem Server weg: nie zurück zu „angemeldet“, alles Lokale so weit wie möglich räumen
+      this.setze({ art: 'laedt' });
+      await new Promise((ok) => setTimeout(ok, 0));
+      try {
+        await this.d.loescheDb(vorher.userId);
+      } catch {
+        // Die lokale Kopie lässt sich nicht löschen (z. B. blockiert): der Nutzer ist trotzdem weg
+      }
+      this.vergissNutzer();
+      this.d.speicher.entferne(gruppeSchluessel(vorher.userId));
+      try {
+        const client = await this.d.holeClient();
+        await client.auth.signOut({ scope: 'local' });
+      } catch {
+        // Die Sitzung gehört zu einem gelöschten Nutzer und ist ohnehin wertlos
+      }
+      this.setze({ art: 'gast' });
+      return null;
+    } finally {
+      this.abmeldend = false;
+    }
   }
 }
 

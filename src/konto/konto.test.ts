@@ -280,10 +280,90 @@ describe('aendereKennwort', () => {
 });
 
 describe('loescheKonto', () => {
-  it('ist noch nicht freigeschaltet', async () => {
-    const { dienst } = baueDienst({ sitzung: NUTZER });
+  async function angemeldet(o: FakeOptionen & { online?: boolean } = {}) {
+    const b = baueDienst({ sitzung: NUTZER, ...o });
+    await b.dienst.starte();
+    b.speicher.set('urlaubsplaner-letzter-nutzer', JSON.stringify({ userId: NUTZER.id, email: NUTZER.email }));
+    const orig = b.client.rpc.getMockImplementation()!;
+    b.client.rpc.mockImplementation(async (name: string) =>
+      name === 'konto_loeschen' ? { data: null, error: null } : orig(name),
+    );
+    b.client.rpc.mockClear();
+    return b;
+  }
+  const aufrufe = (b: Awaited<ReturnType<typeof angemeldet>>) => b.client.rpc.mock.calls.filter((c) => c[0] === 'konto_loeschen');
+
+  it('ohne die Eingabe LÖSCHEN kein Aufruf', async () => {
+    const b = await angemeldet();
+    for (const eingabe of ['', 'löschen', 'LOESCHEN', ' LÖSCHEN']) {
+      expect(await b.dienst.loescheKonto(eingabe)).toMatch(/LÖSCHEN/);
+    }
+    expect(aufrufe(b)).toHaveLength(0);
+    expect(b.geloescht).toEqual([]);
+    expect(b.dienst.zustand.art).toBe('angemeldet');
+  });
+
+  it('bei Erfolg: Datenbank gelöscht, Merkzettel leer, signOut lokal, Gast', async () => {
+    const b = await angemeldet();
+    expect(b.speicher.has('urlaubsplaner-gruppe-u-alex')).toBe(true);
+    expect(await b.dienst.loescheKonto('LÖSCHEN')).toBeNull();
+    expect(aufrufe(b)).toHaveLength(1);
+    expect(b.geloescht).toEqual(['u-alex']);
+    expect(b.client.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(b.speicher.has('urlaubsplaner-gruppe-u-alex')).toBe(false);
+    expect(b.speicher.has('urlaubsplaner-letzter-nutzer')).toBe(false);
+    expect(b.dienst.zustand).toEqual({ art: 'gast' });
+    expect(b.reihenfolge).toEqual(['loesche', 'signOut']);
+    expect(b.zustaende.map((z) => z.art)).toContain('laedt');
+  });
+
+  it('bei einem Fehler: Text, nichts lokal gelöscht, weiter angemeldet', async () => {
+    const b = await angemeldet();
+    b.client.rpc.mockImplementation(async () => ({ data: null, error: { message: 'boom alex@beispiel.test' } }));
+    const text = await b.dienst.loescheKonto('LÖSCHEN');
+    expect(text).toMatch(/Konto/);
+    expect(text).not.toContain('alex@');
+    expect(b.geloescht).toEqual([]);
+    expect(b.client.auth.signOut).not.toHaveBeenCalled();
+    expect(b.speicher.has('urlaubsplaner-gruppe-u-alex')).toBe(true);
+    expect(b.dienst.zustand.art).toBe('angemeldet');
+  });
+
+  it('ohne Netz: Internet-Hinweis, nichts gelöscht', async () => {
+    const b = await angemeldet({ online: false });
+    b.client.rpc.mockImplementation(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    expect(await b.dienst.loescheKonto('LÖSCHEN')).toBe('Zum Löschen brauchst du Internet.');
+    expect(b.geloescht).toEqual([]);
+    expect(b.dienst.zustand.art).toBe('angemeldet');
+  });
+
+  it('Server ok, aber lokales Löschen scheitert: trotzdem Gast', async () => {
+    const b = await angemeldet();
+    (b.d.loescheDb as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('blockiert'));
+    expect(await b.dienst.loescheKonto('LÖSCHEN')).toBeNull();
+    expect(b.client.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(b.speicher.has('urlaubsplaner-letzter-nutzer')).toBe(false);
+    expect(b.dienst.zustand).toEqual({ art: 'gast' });
+  });
+
+  it('Server ok, aber signOut scheitert: trotzdem Gast', async () => {
+    const b = await angemeldet();
+    b.client.auth.signOut.mockRejectedValueOnce(new Error('weg'));
+    expect(await b.dienst.loescheKonto('LÖSCHEN')).toBeNull();
+    expect(b.dienst.zustand).toEqual({ art: 'gast' });
+    const b2 = await angemeldet();
+    b2.client.auth.signOut.mockResolvedValueOnce({ error: { message: 'x' } } as never);
+    expect(await b2.dienst.loescheKonto('LÖSCHEN')).toBeNull();
+    expect(b2.dienst.zustand).toEqual({ art: 'gast' });
+  });
+
+  it('ohne Anmeldung nicht möglich', async () => {
+    const { dienst, client } = baueDienst();
     await dienst.starte();
-    expect(await dienst.loescheKonto()).toMatch(/noch nicht/);
+    expect(await dienst.loescheKonto('LÖSCHEN')).toMatch(/angemeldet/);
+    expect(client.rpc).not.toHaveBeenCalledWith('konto_loeschen');
   });
 });
 
