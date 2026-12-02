@@ -1,0 +1,65 @@
+# Fortschritt: gemeinsamer Plan (Phase 1)
+
+## Stand
+
+Etappe 0, Aufgabe 0.1 ist erledigt. Nächste Aufgabe: 0.2.
+
+## Erledigt
+
+- Aufgabe 0.1: Werkzeuge aus dem Audit übernommen (cross-spawn, Zeilenenden und Kontrasttest, Oxlint), `CLAUDE.md` und diese Datei angelegt. Tests, Lint, Typprüfung, Audit und `build:pages` sind grün.
+
+## Nächster Schritt
+
+Aufgabe 0.2: Secret-Prüfung und Prüfung für Pull Requests.
+
+## Offen / Entscheidungen des Nutzers
+
+- Der Nutzer hat Spec und Plan am 02.12.2026 freigegeben.
+- Freigegeben ist die Übernahme der Audit-Aufgaben 1, 2, 3 und 23.
+- Der Login läuft mit E-Mail und Passwort. Es werden keine Mails verschickt.
+- Kein Push, Merge oder Deploy und keine neuen Repos oder Supabase-Ressourcen ohne ausdrückliches OK.
+
+## Für später
+
+Aus der Spec (Abschnitte 11 und 12), unverändert übernommen.
+
+## 11. Audit-Aufgaben: Einordnung (nichts davon wird ohne Entscheidung umgesetzt)
+
+| Aufgabe | Einordnung | Begründung |
+|---|---|---|
+| 1 cross-spawn | **übernommen** (freigegeben) | Etappe 0 |
+| 2 Kontrasttest/Zeilenenden, 3 Lint | **noch nötig, Vorschlag: in Etappe 0 übernehmen** | Grüne Tests und Lint sind Pflicht der Etappen. Es sind reine Werkzeug-Commits ohne App-Code. |
+| 4, 4b Lesefehler, Löschen im lokalen Speicher | **noch nötig für den Gast-Modus, später** | Der Gast-Modus behält `BrowserSpeicher`. Mit Login gilt die neue Speicherlogik. Beim späteren Übernehmen gibt es Konflikte in `usePlan.ts`. |
+| 5 neuere und beschädigte Daten | **noch nötig (lokal), für Sync teilweise überholt** | Im Sync bleiben unbekannte Felder erhalten (6.4). |
+| 6 beschädigte Pläne reparieren, 8 nur gültige Pläne annehmen | **für Sync überholt** (Prüfung pro Eintrag), **lokal noch nötig, später** | |
+| 7 unfertige Eingaben nicht speichern | **noch nötig, hoch, später (direkt nach Phase 1)** | Mit Sync würden ungültige Werte sonst verteilt. Phase 1 fängt das mit der Prüfung vor dem Senden nur ab. |
+| 9 eindeutige Plan-IDs | **teilweise in Phase 1** (bei der Übernahme), sonst später | |
+| 10, 11, 12, E1 Server-Modus | **überholt, falls der Server-Modus später entfällt**, sonst später | |
+| 13, 14 (E2), 15 (E3/E4), 16, 17, 19, 20, 21, 22 | **noch nötig, unabhängig, später** | Rechenregeln und Oberfläche, nicht vom Sync berührt. |
+| 18 Datenschutz-Seite und Druck | **später**, die Datenschutz-Seite wird in Etappe 4 ohnehin überarbeitet (Umbruch der Lizenzzeile dort klein mitnehmen?) | |
+| 23 Prüfung für Pull Requests | **Vorschlag: in Etappe 0** | Etappen ohne Prüfung in CI wären riskant. |
+| 24 V4/V5/V7 | V4 mit Login **überholt**, lokal später. V5, V7 später | |
+| 25 PDF, 26 Abschluss | **später** | |
+
+## 12. App-Überarbeitung (Handy 375 px und Desktop)
+
+Quelle: automatische Sichtprüfung am 02.12.2026 auf dem Pages-Build von `11fd52d` mit Playwright und Edge, bei 375×812 und 1280×800, hell und dunkel. Es gab keine Konsolenfehler, und die Ladezeit lag lokal bei etwa 0,1–0,2 s. Nur 3 der Screenshots wurden von Auge angesehen, der Rest wurde über Messwerte im DOM geprüft. **P1** = in Phase 1 (passt zum Ziel oder ist klein), **später** = Liste für Phase 2.
+
+| Prio | Befund | Wo | Aufwand | Wann |
+|---|---|---|---|---|
+| Hoch | Die Texte auf der Datenschutz-Seite („kein Konto, kein Server, alles auf diesem Gerät“), das Backup-Banner und „Alle Daten löschen“ stimmen mit Login nicht mehr. Sie müssen nach lokalem und gemeinsamem Plan getrennt werden. | Datenschutz, Banner in `App.tsx` | mittel | **P1** (Etappe 4) |
+| Hoch | Bei 375 px lässt sich die Datenschutz-Seite seitlich verschieben (389 px), weil die Lizenz-URL nicht umbricht (= Audit Nr. 11). | `Datenschutz.tsx` / `styles.css` | klein | **P1** (die Seite wird ohnehin überarbeitet) |
+| Hoch | Klickflächen unter 44 px: Knöpfe 42 px, Wochentags-Chips 34×40, Variantenumschalter 40×42, Kalendertage 39–42 | `styles.css` | klein | **P1** (Mindesthöhe auf 44 px heben, Kalendertage bleiben) |
+| Mittel | Die Kopfzeile zeigt nur den Plannamen, wechseln kann man nur in den Einstellungen. Vorschlag: Die Kopfzeile wird zum Plan-Umschalter mit Sync-Symbol. | Kopfzeile `App.tsx` | mittel | **P1** (Platz für den Sync-Status, 6.7) |
+| Mittel | Ein Eintrag „Konto“ fehlt. Vorschlag: eigener Navigationspunkt auf dem Desktop, unter *Mehr* auf dem Handy, dazu ein Chip für Konto und Sync in der Seitenleiste. | Navigation | mittel | **P1** (Etappe 4) |
+| Mittel | Das Backup-Banner schiebt den Inhalt auf dem Handy schon beim ersten Besuch um etwa 170 px nach unten. Mit Login wird es bei gemeinsamen Plänen ausgeblendet, für Gäste kompakter. | Übersicht | klein | **P1** |
+| Mittel | Die Monatsübersicht wird auf dem Handy rechts abgeschnitten, ohne Hinweis, dass man scrollen kann. | Übersicht | klein–mittel | später |
+| Mittel | Ein Toast verdeckt kurz Inhalte und die Navigation. Er sollte über der unteren Leiste stehen. | Übersicht, Handy | klein | später |
+| Mittel | Die Einstellungen sind sehr lang (13 Feiertage, 8 Ferienblöcke als Formularzeilen). Vorschlag: zum Aufklappen mit Sprungmarken. | Einstellungen | mittel | später |
+| Mittel | Ein dauerhafter Hinweis „Du kannst mehrere Pläne anlegen …“ | Einstellungen | klein | später |
+| Mittel | Fokus-Reihenfolge nach einem Routenwechsel ist auffällig, beim Banner ist möglicherweise kein Fokusring zu sehen (unsicher). | Übersicht | klein | später (vorher von Hand prüfen) |
+| Niedrig | Die Sonne in der Begrüßungskarte überdeckt auf dem Handy Text. | Übersicht | klein | später |
+| Niedrig | Die Personenkarten auf dem Handy sind sehr lang. Vorschlag: „Rechnung zeigen“ zum Aufklappen. | Übersicht | mittel | später |
+| Niedrig | „Speicher-Status“ ist unverständlich formuliert. | Datenschutz | klein | **P1** (mit der Überarbeitung der Seite) |
+| Niedrig | 372 Tab-Stopps im Kalender (= Audit S3) | Kalender | mittel | später |
+
