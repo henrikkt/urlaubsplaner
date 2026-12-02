@@ -105,3 +105,46 @@ describe('vergleiche, hlcMs, istHlc', () => {
     expect(istHlc('1700000000000:0001:aaaaaaaa')).toBe(true);
   });
 });
+
+describe('Eingabeprüfung', () => {
+  const MAX = 9_999_999_999_999;
+
+  it('tick lehnt ungültiges jetzt ab', () => {
+    expect(() => tick(start, NaN)).toThrow(/jetzt/i);
+    expect(() => tick(start, -1)).toThrow(/jetzt/i);
+    expect(() => tick(start, MAX + 1)).toThrow(/jetzt/i);
+    expect(() => tick(start, 1.5)).toThrow(/jetzt/i);
+  });
+
+  it('tick wirft, wenn ms über 13 Stellen wüchse', () => {
+    const z: HlcZustand = { ms: MAX, zaehler: 9999, geraet: 'abcd1234' };
+    expect(() => tick(z, 1)).toThrow();
+  });
+
+  it('empfange lehnt ungültiges jetzt ab', () => {
+    expect(() => empfange(start, 1, NaN)).toThrow(/jetzt/i);
+    expect(() => empfange(start, 1, -1)).toThrow(/jetzt/i);
+    expect(() => empfange(start, 1, MAX + 1)).toThrow(/jetzt/i);
+  });
+
+  it('empfange lehnt ungültige Zeichenketten ab', () => {
+    expect(() => empfange(start, '1800000000000:xxxx:abcdefgh', 1)).toThrow(/Zeitstempel/);
+    expect(() => empfange(start, 'kaputt', 1)).toThrow(/Zeitstempel/);
+  });
+
+  it('empfange lehnt ungültige Serverzeiten ab', () => {
+    expect(() => empfange(start, NaN, 1)).toThrow(/Serverzeit/);
+    expect(() => empfange(start, -5, 1)).toThrow(/Serverzeit/);
+    expect(() => empfange(start, MAX + 1, 1)).toThrow(/Serverzeit/);
+    expect(() => empfange(start, 1.5, 1)).toThrow(/Serverzeit/);
+  });
+
+  it('fremder Zähler 9999 führt beim nächsten tick zu ms+1 und Zähler 0', () => {
+    const fremd = '1800000000000:9999:zzzzzzzz';
+    const z = empfange(start, fremd, 1_700_000_000_000);
+    const r = tick(z, 1_700_000_000_000);
+    expect(r.z.ms).toBe(1_800_000_000_001);
+    expect(r.z.zaehler).toBe(0);
+    expect(r.hlc > fremd).toBe(true);
+  });
+});

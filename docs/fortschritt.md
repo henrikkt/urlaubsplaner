@@ -12,7 +12,7 @@ Etappe 0, Aufgaben 0.1 und 0.2 sowie 1.1 sind erledigt. Nächste Aufgabe: 1.2.
 
 ## Nächster Schritt
 
-Aufgabe 1.1: HLC (Uhr für das Zusammenführen).
+Aufgabe 1.2.
 
 ## Offen / Entscheidungen des Nutzers
 
