@@ -90,6 +90,9 @@ export function useSyncPlan(o: SyncOptionen): PlanZustand {
         await aktionen?.loescheAlles();
       },
       sync: stand.sync,
+      synchronisiereJetzt: async () => {
+        await aktionen?.synchronisiereJetzt();
+      },
     }),
     [aktionen, stand, persist],
   );

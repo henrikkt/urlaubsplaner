@@ -1,0 +1,288 @@
+// Logik des Kontos ohne React: Anmelden, Sitzung wiederherstellen, Kennwort ändern, Abmelden.
+// Der Supabase-Client und alles, was den Browser berührt (lokale Datenbank, Merkzettel, Netzstatus),
+// kommen von außen hinein, damit die Regeln ohne Browser getestet werden können.
+// `useKonto` legt sich nur dünn darum.
+
+export type KontoZustand =
+  | { art: 'aus' } // kein Supabase eingerichtet → kein Login
+  | { art: 'gast' }
+  | { art: 'laedt' }
+  | {
+      art: 'angemeldet';
+      userId: string;
+      email: string;
+      gruppe: { id: string; name: string } | null;
+      startKennwort: boolean;
+    };
+
+export interface KontoAktionen {
+  /** `null` = angemeldet, sonst ein Fehlertext für die Oberfläche */
+  anmelden(email: string, kennwort: string): Promise<string | null>;
+  /** `'wartend'`: Änderungen sind noch nicht gesendet, es wurde NICHT abgemeldet */
+  abmelden(o?: { trotzWartender?: boolean }): Promise<'ok' | 'wartend'>;
+  /** `null` = geändert, sonst ein Fehlertext */
+  aendereKennwort(neu: string): Promise<string | null>;
+  loescheKonto(): Promise<string | null>;
+}
+
+export type KontoAnsicht = KontoZustand & KontoAktionen;
+
+/** Ohne Supabase: keine Konto-Funktionen */
+export const KONTO_AUS: KontoAnsicht = {
+  art: 'aus',
+  anmelden: async () => 'Die Anmeldung ist nicht eingerichtet.',
+  abmelden: async () => 'ok',
+  aendereKennwort: async () => 'Die Anmeldung ist nicht eingerichtet.',
+  loescheKonto: async () => 'Die Anmeldung ist nicht eingerichtet.',
+};
+
+// ---------------------------------------------------------------------------
+// Minimale Form des Supabase-Clients (echter `SupabaseClient` passt hinein)
+// ---------------------------------------------------------------------------
+
+export interface KontoNutzer {
+  id: string;
+  email?: string;
+  user_metadata?: Record<string, unknown>;
+}
+
+interface FehlerArt {
+  message?: string;
+  code?: string;
+  status?: number;
+  name?: string;
+}
+
+export interface KontoClient {
+  auth: {
+    signInWithPassword(c: { email: string; password: string }): Promise<{ data: { user: KontoNutzer | null }; error: FehlerArt | null }>;
+    getSession(): Promise<{ data: { session: { user: KontoNutzer } | null }; error?: FehlerArt | null }>;
+    onAuthStateChange(fn: (ereignis: string, sitzung: { user: KontoNutzer } | null) => void): {
+      data: { subscription: { unsubscribe(): void } };
+    };
+    signOut(o?: { scope?: 'local' | 'global' | 'others' }): Promise<{ error: FehlerArt | null }>;
+    updateUser(a: { password?: string; data?: Record<string, unknown> }): Promise<{ data: { user: KontoNutzer | null }; error: FehlerArt | null }>;
+  };
+  rpc(name: string): PromiseLike<{ data: unknown; error: FehlerArt | null }>;
+}
+
+export interface Merkzettel {
+  get(schluessel: string): string | null;
+  set(schluessel: string, wert: string): void;
+  entferne(schluessel: string): void;
+}
+
+export interface KontoAbhaengigkeiten {
+  holeClient: () => Promise<KontoClient>;
+  /** Zahl der Einträge im Ausgang dieses Kontos (auch abgelehnte) */
+  zaehleAusgang: (userId: string) => Promise<number>;
+  /** Löscht die lokale Sync-Datenbank dieses Kontos */
+  loescheDb: (userId: string) => Promise<void>;
+  speicher: Merkzettel;
+  istOnline: () => boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Texte und Fehler
+// ---------------------------------------------------------------------------
+
+export const MIN_KENNWORT = 12;
+const TEXT_ZUGANG = 'E-Mail oder Kennwort stimmt nicht.';
+const TEXT_NETZ = 'Für die Anmeldung brauchst du Internet.';
+const TEXT_ALLGEMEIN = 'Die Anmeldung hat gerade nicht geklappt. Bitte versuch es gleich noch einmal.';
+
+const NETZ_MUSTER = /failed to fetch|fetch failed|networkerror|network request failed|load failed|retryablefetch/i;
+
+const alsFehler = (e: unknown): FehlerArt => (typeof e === 'object' && e !== null ? (e as FehlerArt) : {});
+
+function istNetzFehler(e: unknown): boolean {
+  const f = alsFehler(e);
+  return e instanceof TypeError || f.status === 0 || NETZ_MUSTER.test(`${f.message ?? ''} ${f.name ?? ''}`);
+}
+
+/** Übersetzt einen Anmeldefehler in einen freundlichen Text (ohne E-Mail oder Einzelheiten) */
+export function anmeldeFehlerText(fehler: unknown, online: boolean): string {
+  const f = alsFehler(fehler);
+  if (f.code === 'invalid_credentials' || /invalid login credentials/i.test(f.message ?? '')) return TEXT_ZUGANG;
+  if (!online || istNetzFehler(fehler)) return TEXT_NETZ;
+  return TEXT_ALLGEMEIN;
+}
+
+function kennwortFehlerText(fehler: unknown, online: boolean): string {
+  const f = alsFehler(fehler);
+  if (f.code === 'same_password') return 'Das neue Kennwort muss anders sein als das bisherige.';
+  if (f.code === 'weak_password') return 'Dieses Kennwort ist zu leicht zu erraten. Nimm ein längeres oder ungewöhnlicheres.';
+  if (!online || istNetzFehler(fehler)) return 'Zum Ändern des Kennworts brauchst du Internet.';
+  return 'Das Kennwort konnte gerade nicht geändert werden. Bitte versuch es gleich noch einmal.';
+}
+
+const gruppeSchluessel = (userId: string) => `urlaubsplaner-gruppe-${userId}`;
+
+/** Zeit, in der die Oberfläche den Sync-Motor beenden kann, bevor die Datenbank gelöscht wird */
+const FREIGABE_MS = 50;
+
+// ---------------------------------------------------------------------------
+// Dienst
+// ---------------------------------------------------------------------------
+
+export class KontoDienst implements KontoAktionen {
+  private z: KontoZustand = { art: 'laedt' };
+  private hoerer = new Set<() => void>();
+  private abmeldend = false;
+  private abbestellen: (() => void) | null = null;
+  private start: Promise<void> | null = null;
+
+  constructor(private readonly d: KontoAbhaengigkeiten) {}
+
+  get zustand(): KontoZustand {
+    return this.z;
+  }
+
+  beiAenderung(fn: () => void): () => void {
+    this.hoerer.add(fn);
+    return () => this.hoerer.delete(fn);
+  }
+
+  private setze(z: KontoZustand): void {
+    this.z = z;
+    for (const fn of this.hoerer) fn();
+  }
+
+  /** Lädt den Client und stellt eine vorhandene Sitzung wieder her (auch ohne Netz, sie liegt im Browser) */
+  starte(): Promise<void> {
+    this.start ??= this.starteWirklich();
+    return this.start;
+  }
+
+  private async starteWirklich(): Promise<void> {
+    try {
+      const client = await this.d.holeClient();
+      const { data } = await client.auth.getSession();
+      const nutzer = data.session?.user ?? null;
+      const abo = client.auth.onAuthStateChange((ereignis, sitzung) => {
+        if (this.abmeldend) return;
+        if (ereignis === 'SIGNED_OUT') this.setze({ art: 'gast' });
+        // Kein await auf Supabase im Rückruf (Sperre); hier wird nur der schon bekannte Nutzer aufgefrischt
+        else if (ereignis === 'USER_UPDATED' && sitzung && this.z.art === 'angemeldet' && this.z.userId === sitzung.user.id) {
+          this.setze({ ...this.z, email: sitzung.user.email ?? this.z.email, startKennwort: startKennwort(sitzung.user) });
+        }
+      });
+      this.abbestellen = () => abo.data.subscription.unsubscribe();
+      if (nutzer) await this.uebernimm(client, nutzer);
+      else this.setze({ art: 'gast' });
+    } catch {
+      // Kein Netz und kein geladenes Paket: als Gast weitermachen, die Pläne im Browser bleiben erreichbar
+      this.setze({ art: 'gast' });
+    }
+  }
+
+  beende(): void {
+    this.abbestellen?.();
+    this.abbestellen = null;
+    this.hoerer.clear();
+  }
+
+  private async uebernimm(client: KontoClient, nutzer: KontoNutzer): Promise<void> {
+    const gruppe = await this.ladeGruppe(client, nutzer.id);
+    this.setze({
+      art: 'angemeldet',
+      userId: nutzer.id,
+      email: nutzer.email ?? '',
+      gruppe,
+      startKennwort: startKennwort(nutzer),
+    });
+  }
+
+  /** Gruppe des Nutzers; ohne Netz die zuletzt gemerkte (damit man offline weiterarbeiten kann) */
+  private async ladeGruppe(client: KontoClient, userId: string): Promise<{ id: string; name: string } | null> {
+    const schluessel = gruppeSchluessel(userId);
+    try {
+      const { data, error } = await client.rpc('meine_gruppe');
+      if (error) throw error;
+      const zeile = Array.isArray(data) ? (data[0] as { gruppe_id?: unknown; name?: unknown } | undefined) : undefined;
+      if (zeile && typeof zeile.gruppe_id === 'string' && typeof zeile.name === 'string') {
+        const gruppe = { id: zeile.gruppe_id, name: zeile.name };
+        this.d.speicher.set(schluessel, JSON.stringify(gruppe));
+        return gruppe;
+      }
+      this.d.speicher.entferne(schluessel);
+      return null;
+    } catch {
+      return leseGemerkteGruppe(this.d.speicher.get(schluessel));
+    }
+  }
+
+  async anmelden(email: string, kennwort: string): Promise<string | null> {
+    const adresse = email.trim();
+    if (adresse === '' || kennwort === '') return 'Bitte gib E-Mail und Kennwort ein.';
+    try {
+      const client = await this.d.holeClient();
+      const { data, error } = await client.auth.signInWithPassword({ email: adresse, password: kennwort });
+      if (error || !data.user) return anmeldeFehlerText(error ?? {}, this.d.istOnline());
+      await this.uebernimm(client, data.user);
+      return null;
+    } catch (e) {
+      return anmeldeFehlerText(e, this.d.istOnline());
+    }
+  }
+
+  async abmelden(o: { trotzWartender?: boolean } = {}): Promise<'ok' | 'wartend'> {
+    const vorher = this.z;
+    if (vorher.art !== 'angemeldet') return 'ok';
+    if (o.trotzWartender !== true && (await this.d.zaehleAusgang(vorher.userId)) > 0) return 'wartend';
+
+    // Erst die Oberfläche freigeben: Der Sync-Motor stoppt und schließt seine Datenbank, dann wird gelöscht.
+    // (Eine noch offene Verbindung würde sich beim Löschen ohnehin selbst schließen.)
+    this.abmeldend = true;
+    this.setze({ art: 'laedt' });
+    try {
+      await new Promise((ok) => setTimeout(ok, FREIGABE_MS));
+      await this.d.loescheDb(vorher.userId);
+      this.d.speicher.entferne(gruppeSchluessel(vorher.userId));
+      const client = await this.d.holeClient();
+      // Nur auf diesem Gerät abmelden, die Sitzungen auf anderen Geräten bleiben
+      const { error } = await client.auth.signOut({ scope: 'local' });
+      if (error) throw new Error('Abmelden hat nicht geklappt');
+      this.setze({ art: 'gast' });
+      return 'ok';
+    } catch (e) {
+      this.setze(vorher);
+      throw e;
+    } finally {
+      this.abmeldend = false;
+    }
+  }
+
+  async aendereKennwort(neu: string): Promise<string | null> {
+    if (this.z.art !== 'angemeldet') return 'Dafür musst du angemeldet sein.';
+    if (neu.length < MIN_KENNWORT) return `Das Kennwort braucht mindestens ${MIN_KENNWORT} Zeichen.`;
+    try {
+      const client = await this.d.holeClient();
+      const { error } = await client.auth.updateUser({ password: neu, data: { kennwort_geaendert: true } });
+      if (error) return kennwortFehlerText(error, this.d.istOnline());
+      if (this.z.art === 'angemeldet') this.setze({ ...this.z, startKennwort: false });
+      return null;
+    } catch (e) {
+      return kennwortFehlerText(e, this.d.istOnline());
+    }
+  }
+
+  /** Kommt mit Aufgabe 4.3 (Edge Function); die Oberfläche bietet es bis dahin nicht an */
+  async loescheKonto(): Promise<string | null> {
+    return 'Das Löschen des Kontos ist noch nicht freigeschaltet.';
+  }
+}
+
+function startKennwort(n: KontoNutzer): boolean {
+  return n.user_metadata?.kennwort_geaendert !== true;
+}
+
+function leseGemerkteGruppe(roh: string | null): { id: string; name: string } | null {
+  if (roh === null) return null;
+  try {
+    const w = JSON.parse(roh) as { id?: unknown; name?: unknown };
+    return typeof w.id === 'string' && typeof w.name === 'string' ? { id: w.id, name: w.name } : null;
+  } catch {
+    return null;
+  }
+}

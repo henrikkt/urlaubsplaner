@@ -14,6 +14,7 @@ export type Route =
   | 'datenschutz'
   | 'hilfe'
   | 'mehr'
+  | 'konto'
   | 'neu';
 
 const ROUTEN: Route[] = [
@@ -26,6 +27,7 @@ const ROUTEN: Route[] = [
   'datenschutz',
   'hilfe',
   'mehr',
+  'konto',
   'neu',
 ];
 

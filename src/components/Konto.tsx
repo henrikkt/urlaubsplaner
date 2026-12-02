@@ -1,0 +1,245 @@
+import { useState, type FormEvent } from 'react';
+import type { PlanZustand } from '../hooks/usePlan';
+import { MIN_KENNWORT, type KontoAnsicht } from '../konto/konto';
+
+function Anmeldung({ konto }: { konto: KontoAnsicht }) {
+  const [email, setEmail] = useState('');
+  const [kennwort, setKennwort] = useState('');
+  const [fehler, setFehler] = useState<string | null>(null);
+  const [laeuft, setLaeuft] = useState(false);
+
+  const senden = async (e: FormEvent) => {
+    e.preventDefault();
+    setLaeuft(true);
+    setFehler(null);
+    const ergebnis = await konto.anmelden(email, kennwort);
+    setLaeuft(false);
+    if (ergebnis !== null) setFehler(ergebnis);
+  };
+
+  return (
+    <>
+      <article className="karte">
+        <h2>Gemeinsam planen</h2>
+        <p>
+          Mit einem Konto planst ihr zusammen: Beide seht dieselben Pläne, Änderungen kommen auf jedem Gerät an – und was ihr
+          ohne Netz einträgt, wird später nachgereicht. Ein Konto gibt es nur auf Einladung, die Person, die dich eingeladen hat,
+          gibt dir die Zugangsdaten.
+        </p>
+        <p>Ohne Konto bleibt alles wie bisher: Deine Pläne liegen nur in diesem Browser.</p>
+      </article>
+
+      <article className="karte">
+        <h2>Anmelden</h2>
+        <form onSubmit={(e) => void senden(e)} className="konto-formular">
+          <div className="feld">
+            <label htmlFor="konto-email">E-Mail</label>
+            <input
+              id="konto-email"
+              type="email"
+              name="username"
+              autoComplete="username"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div className="feld">
+            <label htmlFor="konto-kennwort">Kennwort</label>
+            <input
+              id="konto-kennwort"
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              value={kennwort}
+              onChange={(e) => setKennwort(e.target.value)}
+              required
+            />
+          </div>
+          {fehler && (
+            <p className="hinweis hinweis-warn" role="alert">
+              {fehler}
+            </p>
+          )}
+          <button type="submit" className="btn btn-primaer" disabled={laeuft}>
+            {laeuft ? 'Einen Moment …' : 'Anmelden'}
+          </button>
+        </form>
+        <details className="konto-vergessen">
+          <summary>Kennwort vergessen?</summary>
+          <p>Frag die Person, die dich eingeladen hat. Sie kann es zurücksetzen.</p>
+        </details>
+      </article>
+    </>
+  );
+}
+
+function KennwortAendern({ konto }: { konto: KontoAnsicht }) {
+  const [neu, setNeu] = useState('');
+  const [meldung, setMeldung] = useState<{ ok: boolean; text: string } | null>(null);
+  const [laeuft, setLaeuft] = useState(false);
+
+  const senden = async (e: FormEvent) => {
+    e.preventDefault();
+    setLaeuft(true);
+    const fehler = await konto.aendereKennwort(neu);
+    setLaeuft(false);
+    if (fehler === null) {
+      setNeu('');
+      setMeldung({ ok: true, text: 'Dein Kennwort ist geändert.' });
+    } else {
+      setMeldung({ ok: false, text: fehler });
+    }
+  };
+
+  return (
+    <form onSubmit={(e) => void senden(e)} className="konto-formular">
+      {/* Verstecktes Feld, damit Kennwortmanager wissen, zu welchem Konto das neue Kennwort gehört */}
+      <input type="text" name="username" autoComplete="username" value={konto.art === 'angemeldet' ? konto.email : ''} readOnly hidden />
+      <div className="feld">
+        <label htmlFor="konto-neu">Neues Kennwort</label>
+        <input
+          id="konto-neu"
+          type="password"
+          name="new-password"
+          autoComplete="new-password"
+          minLength={MIN_KENNWORT}
+          value={neu}
+          onChange={(e) => setNeu(e.target.value)}
+          aria-describedby="konto-neu-hinweis"
+          required
+        />
+        <small id="konto-neu-hinweis">Mindestens {MIN_KENNWORT} Zeichen, gern ein ganzer Satz.</small>
+      </div>
+      {meldung && (
+        <p className={`hinweis ${meldung.ok ? 'hinweis-info' : 'hinweis-warn'}`} role={meldung.ok ? 'status' : 'alert'}>
+          {meldung.text}
+        </p>
+      )}
+      <button type="submit" className="btn btn-primaer" disabled={laeuft}>
+        {laeuft ? 'Einen Moment …' : 'Kennwort ändern'}
+      </button>
+    </form>
+  );
+}
+
+function Abmelden({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZustand }) {
+  const [wartend, setWartend] = useState(false);
+  const [laeuft, setLaeuft] = useState(false);
+  const [meldung, setMeldung] = useState<string | null>(null);
+
+  const versuche = async (trotzWartender: boolean) => {
+    setLaeuft(true);
+    setMeldung(null);
+    try {
+      const ergebnis = await konto.abmelden({ trotzWartender });
+      setWartend(ergebnis === 'wartend');
+    } catch {
+      setMeldung('Das Abmelden hat nicht geklappt. Bitte versuch es noch einmal.');
+    } finally {
+      setLaeuft(false);
+    }
+  };
+
+  const ersteSynchronisieren = async () => {
+    setLaeuft(true);
+    setMeldung(null);
+    try {
+      await zustand.synchronisiereJetzt?.();
+      const ergebnis = await konto.abmelden();
+      setWartend(ergebnis === 'wartend');
+      if (ergebnis === 'wartend') setMeldung('Es warten noch Änderungen. Bist du online?');
+    } catch {
+      setMeldung('Das Abmelden hat nicht geklappt. Bitte versuch es noch einmal.');
+    } finally {
+      setLaeuft(false);
+    }
+  };
+
+  if (wartend) {
+    return (
+      <div className="hinweis hinweis-warn" role="alert">
+        <p>
+          <strong>Es gibt noch Änderungen, die nicht gesendet sind.</strong> Meldest du dich jetzt ab, gehen sie verloren.
+        </p>
+        {meldung && <p>{meldung}</p>}
+        <div className="aktionen">
+          <button type="button" className="btn btn-primaer" disabled={laeuft} onClick={() => void ersteSynchronisieren()}>
+            Erst synchronisieren
+          </button>
+          <button type="button" className="btn btn-gefahr" disabled={laeuft} onClick={() => void versuche(true)}>
+            Trotzdem abmelden (Änderungen gehen verloren)
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <>
+      {meldung && (
+        <p className="hinweis hinweis-warn" role="alert">
+          {meldung}
+        </p>
+      )}
+      <button type="button" className="btn" disabled={laeuft} onClick={() => void versuche(false)}>
+        Abmelden
+      </button>
+    </>
+  );
+}
+
+export function Konto({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZustand }) {
+  return (
+    <section aria-labelledby="titel-konto" className="text-seite konto-seite">
+      <div className="seitenkopf">
+        <div>
+          <h1 id="titel-konto">Konto</h1>
+          <p className="unterzeile">Anmelden, Kennwort und gemeinsamer Plan.</p>
+        </div>
+      </div>
+
+      {konto.art === 'laedt' && (
+        <p role="status" className="karte">
+          Einen Moment, die Sonne geht gleich auf …
+        </p>
+      )}
+
+      {konto.art === 'gast' && <Anmeldung konto={konto} />}
+
+      {konto.art === 'angemeldet' && (
+        <>
+          {konto.startKennwort && (
+            <p className="hinweis hinweis-info" role="status">
+              <strong>Bitte wähle jetzt dein eigenes Kennwort.</strong> Das Start-Kennwort kennt noch die Person, die dich eingeladen hat.
+            </p>
+          )}
+          <article className="karte">
+            <h2>Dein Konto</h2>
+            <dl className="konto-daten">
+              <dt>E-Mail</dt>
+              <dd>{konto.email}</dd>
+              <dt>Gemeinsamer Plan</dt>
+              <dd>{konto.gruppe ? konto.gruppe.name : 'Dein Konto ist noch keinem gemeinsamen Plan zugeordnet.'}</dd>
+            </dl>
+          </article>
+          <article className="karte">
+            <h2>Kennwort ändern</h2>
+            <KennwortAendern konto={konto} />
+          </article>
+          <article className="karte">
+            <h2>Abmelden</h2>
+            <p>Beim Abmelden wird die Kopie der gemeinsamen Pläne auf diesem Gerät gelöscht. Deine Pläne als Gast bleiben.</p>
+            <Abmelden konto={konto} zustand={zustand} />
+          </article>
+          <article className="karte">
+            <h2>Konto löschen</h2>
+            <p>Das Löschen des Kontos folgt in Kürze. Bis dahin kann die Person, die dich eingeladen hat, es für dich erledigen.</p>
+          </article>
+        </>
+      )}
+    </section>
+  );
+}

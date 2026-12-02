@@ -2733,3 +2733,42 @@ main > section {
     height: 1.8mm;
   }
 }
+
+/* Konto: Eingaben und Knöpfe mindestens 44 px hoch (Klickfläche) */
+.konto-formular {
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
+}
+.konto-seite input[type='email'],
+.konto-seite input[type='password'] {
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid var(--rand-feld);
+  border-radius: var(--radius-klein);
+  background: var(--flaeche);
+}
+.konto-seite .btn {
+  min-height: 44px;
+}
+.konto-seite summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.konto-daten {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+}
+.konto-daten dt {
+  font-weight: 600;
+  color: var(--text-2);
+}
+.konto-daten dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

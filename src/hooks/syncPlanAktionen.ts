@@ -289,6 +289,9 @@ export class SyncPlanAktionen {
 
   allePlaene = (): Plan[] => [...this.plaene];
 
+  /** Gleicht sofort ab (für „Erst synchronisieren“ vor dem Abmelden) */
+  synchronisiereJetzt = (): Promise<void> => this.motor.synchronisiereJetzt();
+
   /** Löscht die lokale Datenbank dieses Kontos und meldet ab */
   loescheAlles = async (): Promise<void> => {
     await this.fertig();

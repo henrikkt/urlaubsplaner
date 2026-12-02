@@ -198,7 +198,8 @@ export type IconName =
   | 'export'
   | 'datenschutz'
   | 'hilfe'
-  | 'mehr';
+  | 'mehr'
+  | 'konto';
 
 export function Icon({ name }: { name: IconName }) {
   const pfade: Record<IconName, ReactNode> = {
@@ -254,6 +255,13 @@ export function Icon({ name }: { name: IconName }) {
       <>
         <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
         <path d="M11 18.5h2" />
+      </>
+    ),
+    // Person
+    konto: (
+      <>
+        <circle cx="12" cy="8" r="3.5" />
+        <path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5" />
       </>
     ),
     mehr: (

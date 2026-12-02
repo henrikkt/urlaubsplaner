@@ -74,7 +74,7 @@ const MEHR: { href: string; icon: IconName; titel: string; text: string }[] = [
   { href: '#/hilfe', icon: 'hilfe', titel: 'Als App installieren', text: 'Anleitung für iPhone und Android' },
 ];
 
-export function MehrSeite({ zustand }: { zustand: PlanZustand }) {
+export function MehrSeite({ zustand, mitKonto = false }: { zustand: PlanZustand; mitKonto?: boolean }) {
   return (
     <section aria-labelledby="titel-mehr" className="text-seite">
       <div className="seitenkopf">
@@ -90,6 +90,17 @@ export function MehrSeite({ zustand }: { zustand: PlanZustand }) {
               <span>
                 Neuen Plan anlegen
                 <small>z. B. für das nächste Jahr</small>
+              </span>
+            </a>
+          </li>
+        )}
+        {mitKonto && (
+          <li>
+            <a href="#/konto">
+              <Icon name="konto" />
+              <span>
+                Konto
+                <small>Anmelden und gemeinsam planen</small>
               </span>
             </a>
           </li>

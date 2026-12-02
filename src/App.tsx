@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Bloecke } from './components/Bloecke';
 import { Brueckentage } from './components/Brueckentage';
 import { Datenschutz } from './components/Datenschutz';
@@ -7,17 +7,22 @@ import { Einstellungen } from './components/Einstellungen';
 import { exportiereBackup, ExportImport } from './components/ExportImport';
 import { HilfeSeite, MehrSeite } from './components/Hilfe';
 import { Kalender } from './components/Kalender';
+import { Konto } from './components/Konto';
 import { Startassistent } from './components/Startassistent';
 import { Uebersicht, VariantenUmschalter } from './components/Uebersicht';
 import { farbVariablen, Icon, type IconName } from './components/ui';
 import { UpdateHinweis } from './components/UpdateHinweis';
 import { useBrowserPlan, useServerPlan, type PlanZustand, type SpeicherStatus } from './hooks/usePlan';
-import { useSyncPlan, type SyncOptionen } from './hooks/useSyncPlan';
 import { geheZu, useRoute, type Route } from './hooks/useRoute';
 import { addiereTage, heuteISO } from './lib/datum';
 import { alleNamen, fuegeBlockHinzu, zeigeVarianten } from './lib/plan';
+import { KONTO_AUS, type KontoAnsicht } from './konto/konto';
+import { useKonto } from './konto/useKonto';
 import { backupFaellig } from './speicher/arbeitsbereich';
 import { SPEICHER_MODUS } from './speicher/speicher';
+
+// Wird erst nach der Anmeldung geladen und zieht Supabase mit; das Gast-Paket bleibt davon frei
+const SyncWurzel = lazy(() => import('./SyncWurzel'));
 
 const NAVIGATION: { route: Route; text: string; kurz: string; icon: IconName; nur?: 'desktop' | 'handy' }[] = [
   { route: 'uebersicht', text: 'Übersicht', kurz: 'Übersicht', icon: 'uebersicht' },
@@ -25,13 +30,14 @@ const NAVIGATION: { route: Route; text: string; kurz: string; icon: IconName; nu
   { route: 'bloecke', text: 'Urlaubsblöcke', kurz: 'Blöcke', icon: 'bloecke' },
   { route: 'brueckentage', text: 'Brückentage', kurz: 'Brücken', icon: 'brueckentage' },
   { route: 'einstellungen', text: 'Einstellungen', kurz: 'Einstell.', icon: 'einstellungen', nur: 'desktop' },
+  { route: 'konto', text: 'Konto', kurz: 'Konto', icon: 'konto', nur: 'desktop' },
   { route: 'export', text: 'Export / Import', kurz: 'Export', icon: 'export', nur: 'desktop' },
   { route: 'datenschutz', text: 'Datenschutz & Daten', kurz: 'Daten', icon: 'datenschutz', nur: 'desktop' },
   { route: 'hilfe', text: 'Als App installieren', kurz: 'Hilfe', icon: 'hilfe', nur: 'desktop' },
   { route: 'mehr', text: 'Mehr', kurz: 'Mehr', icon: 'mehr', nur: 'handy' },
 ];
 
-const MEHR_ROUTEN: Route[] = ['einstellungen', 'export', 'datenschutz', 'hilfe', 'mehr'];
+const MEHR_ROUTEN: Route[] = ['einstellungen', 'konto', 'export', 'datenschutz', 'hilfe', 'mehr'];
 
 const STATUS_TEXT: Record<SpeicherStatus, string> = {
   laden: 'Lädt …',
@@ -63,7 +69,7 @@ function BackupBanner({ onBackup }: { onBackup: () => void }) {
   );
 }
 
-function AppInhalt({ zustand }: { zustand: PlanZustand }) {
+function AppInhalt({ zustand, konto }: { zustand: PlanZustand; konto: KontoAnsicht }) {
   const { plan, aendere, status, hinweis, schliesseHinweis } = zustand;
   const route = useRoute();
   const [neuVorlage, setNeuVorlage] = useState<NeuVorlage | null>(null);
@@ -153,7 +159,7 @@ function AppInhalt({ zustand }: { zustand: PlanZustand }) {
         </div>
         <nav aria-label="Hauptnavigation">
           <ul>
-            {NAVIGATION.map((n) => (
+            {NAVIGATION.filter((n) => n.route !== 'konto' || konto.art !== 'aus').map((n) => (
               <li key={n.route} className={n.nur === 'desktop' ? 'nav-nur-desktop' : n.nur === 'handy' ? 'nav-nur-handy' : ''}>
                 <a
                   href={`#/${n.route}`}
@@ -222,7 +228,8 @@ function AppInhalt({ zustand }: { zustand: PlanZustand }) {
           {route === 'export' && <ExportImport zustand={zustand} />}
           {route === 'datenschutz' && <Datenschutz zustand={zustand} />}
           {route === 'hilfe' && <HilfeSeite />}
-          {route === 'mehr' && <MehrSeite zustand={zustand} />}
+          {route === 'konto' && konto.art !== 'aus' && <Konto konto={konto} zustand={zustand} />}
+          {route === 'mehr' && <MehrSeite zustand={zustand} mitKonto={konto.art !== 'aus'} />}
         </main>
       </div>
 
@@ -253,20 +260,56 @@ function AppInhalt({ zustand }: { zustand: PlanZustand }) {
   );
 }
 
-function MitBrowser() {
-  return <AppInhalt zustand={useBrowserPlan()} />;
+function MitBrowser({ konto }: { konto: KontoAnsicht }) {
+  return <AppInhalt zustand={useBrowserPlan()} konto={konto} />;
 }
 
 function MitServer() {
-  return <AppInhalt zustand={useServerPlan()} />;
+  return <AppInhalt zustand={useServerPlan()} konto={KONTO_AUS} />;
 }
 
-/** Gemeinsamer Plan mit Konto. Der Login-Einstieg folgt mit der Kontoverwaltung (Aufgabe 4.1). */
-export function MitSync(props: SyncOptionen) {
-  return <AppInhalt zustand={useSyncPlan(props)} />;
+function Laden() {
+  return (
+    <div className="laden" role="status">
+      Planung wird geladen …
+    </div>
+  );
 }
 
-/** Wählt den Modus: Server (Build-Einstellung) oder Browser (Gast). Sync wird erst nach dem Login gewählt. */
+/**
+ * Gemeinsamer Plan mit Konto. Der Abgleich startet erst, wenn der Transport bereitsteht;
+ * beim Abmelden wird dieser Teil abgebaut (Motor aus, Datenbank zu), bevor die Datenbank gelöscht wird.
+ */
+function MitSync({ konto, userId, gruppeId }: { konto: KontoAnsicht; userId: string; gruppeId: string }) {
+  return (
+    <Suspense fallback={<Laden />}>
+      <SyncWurzel
+        userId={userId}
+        gruppeId={gruppeId}
+        // Für „Alle Daten löschen“: Datenbank ist dann schon gelöscht, es bleibt das Abmelden
+        abmelden={async () => {
+          await konto.abmelden({ trotzWartender: true });
+        }}
+        laden={<Laden />}
+        kinder={(zustand) => <AppInhalt zustand={zustand} konto={konto} />}
+      />
+    </Suspense>
+  );
+}
+
+/**
+ * Wählt den Modus: Server (Build-Einstellung), gemeinsamer Plan (angemeldet mit Gruppe) oder Browser (Gast).
+ * Solange die Sitzung geprüft wird, erscheint der Ladehinweis, damit nicht erst die Gast-Pläne aufblitzen.
+ */
+function BrowserOderSync() {
+  const konto = useKonto();
+  if (konto.art === 'laedt') return <Laden />;
+  if (konto.art === 'angemeldet' && konto.gruppe) {
+    return <MitSync konto={konto} userId={konto.userId} gruppeId={konto.gruppe.id} />;
+  }
+  return <MitBrowser konto={konto} />;
+}
+
 export function App() {
-  return SPEICHER_MODUS === 'server' ? <MitServer /> : <MitBrowser />;
+  return SPEICHER_MODUS === 'server' ? <MitServer /> : <BrowserOderSync />;
 }

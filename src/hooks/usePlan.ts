@@ -26,6 +26,8 @@ export interface PlanZustand {
   modus: 'browser' | 'server' | 'sync';
   /** Zustand des Abgleichs (nur im Sync-Modus) */
   sync?: SyncZustand;
+  /** Stößt einen Abgleich an und wartet darauf (nur im Sync-Modus) */
+  synchronisiereJetzt?: () => Promise<void>;
   aendere: (fn: (p: Plan) => Plan) => void;
   status: SpeicherStatus;
   hinweis: string | null;
