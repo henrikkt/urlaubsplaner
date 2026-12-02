@@ -19,13 +19,15 @@ Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer u
 - Aufgabe 3.2: Abgleich-Motor (`src/sync/syncMotor.ts`) und Testserver im Arbeitsspeicher (`src/sync/transport.ts`, `SpeicherServer`, gleiche Regeln wie `sync_schreiben`); Tests mit zwei Geräten, offline, Uhrabweichung, Pakete zu 500; `wendeAn` hat dafür optionale Parameter für abgelehnte Zeilen und das Entfernen alter Ausgangszeilen.
 - Aufgabe 3.3: Supabase-Anbindung (`src/konto/supabase.ts` mit dynamischem Import und `SYNC_VERFUEGBAR`, `src/sync/supabaseTransport.ts` mit Fehlerabbildung offline/anmeldung/server, Realtime-Kanal und Token-Weitergabe); Unit-Tests mit Ersatz-Client, Remote-Test (`*.remote.test.ts`, ohne `.env.local` übersprungen, noch nie gegen das echte Projekt gelaufen). Haupt-Bundle enthält kein "supabase".
 - Aufgabe 3.4: Sync-Modus in der App (`src/hooks/syncPlanAktionen.ts` als React-freie Logik mit Tests, `useSyncPlan` als dünner Mantel, `usePlan` mit `modus: 'sync'` und `sync`, `App.tsx` gliedert in `MitBrowser`/`MitServer`/`MitSync`, Löschfrage im Sync-Modus, `letztesBackup` in `meta`). MitSync ist noch nicht erreichbar (Login folgt in 4.1). **Etappe 3 abgeschlossen.**
-- Aufgabe 4.1: Konto und Login (`src/konto/konto.ts` als React-freie Logik `KontoDienst` mit Tests, `useKonto.ts` als dünner Mantel, `src/components/Konto.tsx`, Route `konto`, Navigation nur bei `SYNC_VERFUEGBAR`). `App` wählt: angemeldet mit Gruppe → `MitSync` (lazy `SyncWurzel.tsx`, zieht Supabase nach), sonst `MitBrowser`; solange die Sitzung geprüft wird, zeigt die App den Ladehinweis. Abmelden warnt bei offenem Ausgang („Erst synchronisieren“ / „Trotzdem abmelden“). Konto löschen ist ein Platzhalter (4.3). Gast-Bundle ohne Supabase, E2E (Gast) grün.
+- Aufgabe 4.1: Konto und Login (`src/konto/konto.ts` als React-freie Logik `KontoDienst` mit Tests, `useKonto.ts` als dünner Mantel, `src/components/Konto.tsx`, Route `konto`, Navigation nur bei `SYNC_VERFUEGBAR`). `App` wählt: angemeldet mit Gruppe → `MitSync` (lazy `SyncWurzel.tsx`, zieht Supabase nach), sonst `MitBrowser`; solange die Sitzung geprüft wird, zeigt die App den Ladehinweis. Abmelden warnt bei offenem Ausgang („Erst synchronisieren“ / „Trotzdem abmelden“). Konto löschen ist ein Platzhalter (4.3). Gast-Bundle ohne Supabase, E2E (Gast) grün. Fix-Runde 1: Start mit Zeitlimit (5 s), offline bleibt man mit der gemerkten Gruppe angemeldet (`urlaubsplaner-letzter-nutzer`), späte Sitzungsereignisse rücken den Stand gerade.
 
 ## Nächster Schritt
 
 Aufgabe 2.3 (Schritte 2, 4 bis 6): Die Anleitung `docs/supabase-einrichtung.md` liegt vor. Als Nächstes richtet der Eigentümer Supabase nach der Anleitung ein (Projekt, Migration, `supabase/einrichtung.sql` mit den echten Adressen nur im Dashboard) und startet dann `npm run supabase:kurztest`.
 
 ## Offen / Entscheidungen des Nutzers
+
+- Abgelehnte Zeilen im Ausgang verhindern ein sauberes Abmelden (der Ausgang wird nie leer), dann bleibt nur „Trotzdem abmelden“. Später klären, ob abgelehnte Zeilen anders behandelt werden sollen.
 
 - Der Nutzer hat Spec und Plan am 02.12.2026 freigegeben.
 - Freigegeben ist die Übernahme der Audit-Aufgaben 1, 2, 3 und 23.

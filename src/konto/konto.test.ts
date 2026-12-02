@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   anmeldeFehlerText,
   KontoDienst,
+  START_ZEITLIMIT_MS,
   type KontoAbhaengigkeiten,
   type KontoClient,
   type KontoNutzer,
@@ -17,6 +18,8 @@ interface FakeOptionen {
   anmeldeWurf?: unknown;
   gruppen?: unknown[] | null;
   rpcFehler?: boolean;
+  /** getSession liefert keine Sitzung, aber einen Netzfehler (abgelaufenes Token ohne Netz) */
+  sitzungNetzFehler?: boolean;
 }
 
 function baueClient(o: FakeOptionen = {}) {
@@ -30,7 +33,11 @@ function baueClient(o: FakeOptionen = {}) {
         nutzer = NUTZER;
         return { data: { user: NUTZER }, error: null };
       }),
-      getSession: vi.fn(async () => ({ data: { session: nutzer ? { user: nutzer } : null }, error: null })),
+      getSession: vi.fn(async () =>
+        o.sitzungNetzFehler
+          ? { data: { session: null }, error: { message: 'Failed to fetch', name: 'AuthRetryableFetchError', status: 0 } }
+          : { data: { session: nutzer ? { user: nutzer } : null }, error: null },
+      ),
       onAuthStateChange: vi.fn((fn: typeof hoerer) => {
         hoerer = fn;
         return { data: { subscription: { unsubscribe: vi.fn() } } };
@@ -53,13 +60,13 @@ function baueClient(o: FakeOptionen = {}) {
   return { client: client as unknown as KontoClient & typeof client, sende: (e: string, s: { user: KontoNutzer } | null) => hoerer?.(e, s) };
 }
 
-function baueDienst(o: FakeOptionen & { ausgang?: number; online?: boolean } = {}) {
+function baueDienst(o: FakeOptionen & { ausgang?: number; online?: boolean } = {}, holeClientOverride?: () => Promise<KontoClient>) {
   const { client, sende } = baueClient(o);
   const geloescht: string[] = [];
   const reihenfolge: string[] = [];
   const speicher = new Map<string, string>();
   const d: KontoAbhaengigkeiten = {
-    holeClient: async () => client,
+    holeClient: holeClientOverride ?? (async () => client),
     zaehleAusgang: vi.fn(async () => o.ausgang ?? 0),
     loescheDb: vi.fn(async (id: string) => {
       reihenfolge.push('loesche');
@@ -207,7 +214,7 @@ describe('abmelden', () => {
   it('leerer Ausgang: ohne Rückfrage abmelden, Merkzettel der Gruppe wird gelöscht', async () => {
     const { dienst, geloescht, speicher } = baueDienst({ sitzung: NUTZER, ausgang: 0 });
     await dienst.starte();
-    expect(speicher.size).toBe(1);
+    expect(speicher.size).toBe(2); // Gruppe und letzter Nutzer
     expect(await dienst.abmelden()).toBe('ok');
     expect(geloescht).toEqual(['u-alex']);
     expect(speicher.size).toBe(0);
@@ -277,5 +284,86 @@ describe('loescheKonto', () => {
     const { dienst } = baueDienst({ sitzung: NUTZER });
     await dienst.starte();
     expect(await dienst.loescheKonto()).toMatch(/noch nicht/);
+  });
+});
+
+describe('Offline-Start und Zeitlimit', () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** Erst online anmelden, damit Gruppe und letzter Nutzer gemerkt sind */
+  async function gemerkt() {
+    const an = baueDienst({ sitzung: NUTZER });
+    await an.dienst.starte();
+    return an.speicher;
+  }
+
+  it('abgelaufenes Token ohne Netz: bleibt angemeldet mit der Gruppe, TOKEN_REFRESHED rückt den Stand gerade', async () => {
+    const speicher = await gemerkt();
+    const b = baueDienst({ sitzungNetzFehler: true, rpcFehler: true });
+    for (const [k, v] of speicher) b.speicher.set(k, v);
+    await b.dienst.starte();
+    expect(b.dienst.zustand).toEqual({
+      art: 'angemeldet',
+      userId: 'u-alex',
+      email: 'alex@beispiel.test',
+      gruppe: { id: 'g-1', name: 'Familie Sonne' },
+      startKennwort: false,
+    });
+    // Netz ist wieder da: Token erneuert, Gruppe und Kennwort-Merker kommen frisch vom Server
+    b.client.rpc.mockImplementation(async () => ({ data: [{ ...GRUPPE, name: 'Neuer Name' }], error: null }));
+    b.sende('TOKEN_REFRESHED', { user: { ...NUTZER, user_metadata: { kennwort_geaendert: true } } });
+    await vi.waitFor(() => expect(b.dienst.zustand).toMatchObject({ gruppe: { name: 'Neuer Name' }, startKennwort: false }));
+  });
+
+  it('ohne gemerkten Nutzer und Netzfehler: Gast; spätes SIGNED_IN macht angemeldet', async () => {
+    const b = baueDienst({ sitzungNetzFehler: true });
+    await b.dienst.starte();
+    expect(b.dienst.zustand).toEqual({ art: 'gast' });
+    b.sende('SIGNED_IN', { user: NUTZER });
+    await vi.waitFor(() => expect(b.dienst.zustand).toMatchObject({ art: 'angemeldet', userId: 'u-alex' }));
+  });
+
+  it('echte Abmeldung (keine Sitzung, kein Fehler) vergisst den gemerkten Nutzer', async () => {
+    const speicher = await gemerkt();
+    const b = baueDienst();
+    for (const [k, v] of speicher) b.speicher.set(k, v);
+    await b.dienst.starte();
+    expect(b.dienst.zustand).toEqual({ art: 'gast' });
+    expect(b.speicher.size).toBe(0);
+  });
+
+  it('SIGNED_OUT vergisst Gruppe und Nutzer, löscht aber nicht die Sync-Datenbank', async () => {
+    const b = baueDienst({ sitzung: NUTZER });
+    await b.dienst.starte();
+    b.sende('SIGNED_OUT', null);
+    expect(b.dienst.zustand).toEqual({ art: 'gast' });
+    expect(b.speicher.size).toBe(0);
+    expect(b.d.loescheDb).not.toHaveBeenCalled();
+  });
+
+  it('Zeitlimit: hängt der Start, geht es mit dem Gemerkten weiter; die späte Sitzung rückt den Stand gerade', async () => {
+    const speicher = await gemerkt();
+    vi.useFakeTimers();
+    let frei!: (c: KontoClient) => void;
+    const haengt = new Promise<KontoClient>((ok) => (frei = ok));
+    const b = baueDienst({ sitzung: NUTZER, gruppen: [{ ...GRUPPE, name: 'Spaet' }] }, () => haengt);
+    for (const [k, v] of speicher) b.speicher.set(k, v);
+    const start = b.dienst.starte();
+    await vi.advanceTimersByTimeAsync(START_ZEITLIMIT_MS);
+    await start;
+    expect(b.dienst.zustand).toMatchObject({ art: 'angemeldet', gruppe: { name: 'Familie Sonne' } });
+    frei(b.client);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(b.dienst.zustand).toMatchObject({ art: 'angemeldet', gruppe: { name: 'Spaet' } });
+  });
+
+  it('Zeitlimit ohne Gemerktes: Gast', async () => {
+    vi.useFakeTimers();
+    const b = baueDienst({}, () => new Promise<KontoClient>(() => undefined));
+    const start = b.dienst.starte();
+    expect(b.dienst.zustand).toEqual({ art: 'laedt' });
+    await vi.advanceTimersByTimeAsync(START_ZEITLIMIT_MS);
+    await start;
+    expect(b.dienst.zustand).toEqual({ art: 'gast' });
   });
 });

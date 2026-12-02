@@ -97,8 +97,17 @@ function KennwortAendern({ konto }: { konto: KontoAnsicht }) {
 
   return (
     <form onSubmit={(e) => void senden(e)} className="konto-formular">
-      {/* Verstecktes Feld, damit Kennwortmanager wissen, zu welchem Konto das neue Kennwort gehört */}
-      <input type="text" name="username" autoComplete="username" value={konto.art === 'angemeldet' ? konto.email : ''} readOnly hidden />
+      {/* Nur optisch verstecktes Feld (nicht `hidden`, das übergehen Kennwortmanager), damit Kennwortmanager wissen, zu welchem Konto das neue Kennwort gehört */}
+      <input
+        type="text"
+        name="username"
+        autoComplete="username"
+        className="sr-only"
+        value={konto.art === 'angemeldet' ? konto.email : ''}
+        readOnly
+        tabIndex={-1}
+        aria-hidden="true"
+      />
       <div className="feld">
         <label htmlFor="konto-neu">Neues Kennwort</label>
         <input

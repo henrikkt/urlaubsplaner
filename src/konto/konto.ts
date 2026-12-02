@@ -117,9 +117,10 @@ function kennwortFehlerText(fehler: unknown, online: boolean): string {
 }
 
 const gruppeSchluessel = (userId: string) => `urlaubsplaner-gruppe-${userId}`;
+const LETZTER_NUTZER = 'urlaubsplaner-letzter-nutzer';
 
-/** Zeit, in der die Oberfläche den Sync-Motor beenden kann, bevor die Datenbank gelöscht wird */
-const FREIGABE_MS = 50;
+/** So lange darf der Start (Paket laden und Sitzung lesen) dauern, bevor die App mit dem Gemerkten weitermacht */
+export const START_ZEITLIMIT_MS = 5000;
 
 // ---------------------------------------------------------------------------
 // Dienst
@@ -129,6 +130,8 @@ export class KontoDienst implements KontoAktionen {
   private z: KontoZustand = { art: 'laedt' };
   private hoerer = new Set<() => void>();
   private abmeldend = false;
+  /** Wahr, solange der Stand nur aus dem Gemerkten stammt (kein Netz zum Prüfen) */
+  private offline = false;
   private abbestellen: (() => void) | null = null;
   private start: Promise<void> | null = null;
 
@@ -148,32 +151,90 @@ export class KontoDienst implements KontoAktionen {
     for (const fn of this.hoerer) fn();
   }
 
-  /** Lädt den Client und stellt eine vorhandene Sitzung wieder her (auch ohne Netz, sie liegt im Browser) */
+  /**
+   * Lädt den Client und stellt eine vorhandene Sitzung wieder her. Dauert das länger als das Zeitlimit,
+   * geht es mit dem zuletzt gemerkten Nutzer und seiner Gruppe weiter (sonst als Gast); kommt die Sitzung
+   * später doch noch, rückt der Rückruf des Clients den Stand gerade.
+   */
   starte(): Promise<void> {
-    this.start ??= this.starteWirklich();
+    this.start ??= (async () => {
+      const echt = this.starteWirklich();
+      let uhr: ReturnType<typeof setTimeout> | undefined;
+      const zeit = new Promise<void>((ok) => {
+        uhr = setTimeout(ok, START_ZEITLIMIT_MS);
+      });
+      await Promise.race([echt, zeit]);
+      clearTimeout(uhr);
+      if (this.z.art === 'laedt') this.setze(this.gemerkterStand() ?? { art: 'gast' });
+    })();
     return this.start;
   }
 
+  /*
+   * Verhalten von supabase-js (auth-js, __loadSession), offline mit abgelaufenem Zugangstoken:
+   * Die Sitzung bleibt im Browser gespeichert. getSession() versucht zu erneuern; scheitert das am Netz
+   * (AuthRetryableFetchError), kommt `{ session: null, error }` zurück, die gespeicherte Sitzung bleibt
+   * aber erhalten und wird später vom Hintergrund-Erneuern wieder aufgegriffen (Ereignis TOKEN_REFRESHED
+   * bzw. SIGNED_IN). Ein Fehler ohne Sitzung heißt hier also NICHT „abgemeldet“. Nur `session: null`
+   * ohne Fehler heißt: keine Sitzung (oder vom Server endgültig abgelehnt und entfernt).
+   */
   private async starteWirklich(): Promise<void> {
     try {
       const client = await this.d.holeClient();
-      const { data } = await client.auth.getSession();
-      const nutzer = data.session?.user ?? null;
+      this.abbestellen?.();
       const abo = client.auth.onAuthStateChange((ereignis, sitzung) => {
         if (this.abmeldend) return;
-        if (ereignis === 'SIGNED_OUT') this.setze({ art: 'gast' });
-        // Kein await auf Supabase im Rückruf (Sperre); hier wird nur der schon bekannte Nutzer aufgefrischt
-        else if (ereignis === 'USER_UPDATED' && sitzung && this.z.art === 'angemeldet' && this.z.userId === sitzung.user.id) {
-          this.setze({ ...this.z, email: sitzung.user.email ?? this.z.email, startKennwort: startKennwort(sitzung.user) });
+        if (ereignis === 'SIGNED_OUT') {
+          // Zugang abgelaufen oder in einem anderen Tab abgemeldet. Die lokale Sync-Datenbank bleibt
+          // bewusst stehen: Im Ausgang könnten noch nicht gesendete Änderungen liegen.
+          this.vergissNutzer();
+          this.setze({ art: 'gast' });
+        } else if (sitzung) {
+          const aktuell = this.z;
+          if (aktuell.art !== 'angemeldet' || aktuell.userId !== sitzung.user.id || this.offline) {
+            // Kein await auf Supabase im Rückruf (Sperre): erst nach dem Rückruf nachladen
+            setTimeout(() => void this.uebernimm(client, sitzung.user).catch(() => undefined), 0);
+          } else if (ereignis === 'USER_UPDATED') {
+            this.setze({ ...aktuell, email: sitzung.user.email ?? aktuell.email, startKennwort: startKennwort(sitzung.user) });
+          }
         }
       });
       this.abbestellen = () => abo.data.subscription.unsubscribe();
+      const { data, error } = await client.auth.getSession();
+      const nutzer = data.session?.user ?? null;
       if (nutzer) await this.uebernimm(client, nutzer);
-      else this.setze({ art: 'gast' });
+      else if (error && istNetzFehler(error)) this.faelltZurueck();
+      else if (!(this.z.art === 'angemeldet' && !this.offline)) {
+        this.vergissNutzer();
+        this.setze({ art: 'gast' });
+      }
     } catch {
-      // Kein Netz und kein geladenes Paket: als Gast weitermachen, die Pläne im Browser bleiben erreichbar
-      this.setze({ art: 'gast' });
+      // Kein Netz und kein geladenes Paket (oder die Sitzung nicht lesbar)
+      this.faelltZurueck();
     }
+  }
+
+  /** Mit dem zuletzt gemerkten Nutzer und seiner Gruppe weitermachen, sonst als Gast */
+  private faelltZurueck(): void {
+    if (this.z.art !== 'laedt') return;
+    this.setze(this.gemerkterStand() ?? { art: 'gast' });
+  }
+
+  private gemerkterStand(): KontoZustand | null {
+    const nutzer = leseLetztenNutzer(this.d.speicher.get(LETZTER_NUTZER));
+    if (!nutzer) return null;
+    const gruppe = leseGemerkteGruppe(this.d.speicher.get(gruppeSchluessel(nutzer.userId)));
+    if (!gruppe) return null;
+    this.offline = true;
+    // Das Start-Kennwort lässt sich ohne Netz nicht prüfen: dann keine Aufforderung einblenden
+    return { art: 'angemeldet', userId: nutzer.userId, email: nutzer.email, gruppe, startKennwort: false };
+  }
+
+  private vergissNutzer(): void {
+    const nutzer = leseLetztenNutzer(this.d.speicher.get(LETZTER_NUTZER));
+    if (nutzer) this.d.speicher.entferne(gruppeSchluessel(nutzer.userId));
+    this.d.speicher.entferne(LETZTER_NUTZER);
+    this.offline = false;
   }
 
   beende(): void {
@@ -183,7 +244,9 @@ export class KontoDienst implements KontoAktionen {
   }
 
   private async uebernimm(client: KontoClient, nutzer: KontoNutzer): Promise<void> {
-    const gruppe = await this.ladeGruppe(client, nutzer.id);
+    const { gruppe, frisch } = await this.ladeGruppe(client, nutzer.id);
+    this.offline = !frisch;
+    this.d.speicher.set(LETZTER_NUTZER, JSON.stringify({ userId: nutzer.id, email: nutzer.email ?? '' }));
     this.setze({
       art: 'angemeldet',
       userId: nutzer.id,
@@ -194,7 +257,10 @@ export class KontoDienst implements KontoAktionen {
   }
 
   /** Gruppe des Nutzers; ohne Netz die zuletzt gemerkte (damit man offline weiterarbeiten kann) */
-  private async ladeGruppe(client: KontoClient, userId: string): Promise<{ id: string; name: string } | null> {
+  private async ladeGruppe(
+    client: KontoClient,
+    userId: string,
+  ): Promise<{ gruppe: { id: string; name: string } | null; frisch: boolean }> {
     const schluessel = gruppeSchluessel(userId);
     try {
       const { data, error } = await client.rpc('meine_gruppe');
@@ -203,12 +269,12 @@ export class KontoDienst implements KontoAktionen {
       if (zeile && typeof zeile.gruppe_id === 'string' && typeof zeile.name === 'string') {
         const gruppe = { id: zeile.gruppe_id, name: zeile.name };
         this.d.speicher.set(schluessel, JSON.stringify(gruppe));
-        return gruppe;
+        return { gruppe, frisch: true };
       }
       this.d.speicher.entferne(schluessel);
-      return null;
+      return { gruppe: null, frisch: true };
     } catch {
-      return leseGemerkteGruppe(this.d.speicher.get(schluessel));
+      return { gruppe: leseGemerkteGruppe(this.d.speicher.get(schluessel)), frisch: false };
     }
   }
 
@@ -232,13 +298,14 @@ export class KontoDienst implements KontoAktionen {
     if (o.trotzWartender !== true && (await this.d.zaehleAusgang(vorher.userId)) > 0) return 'wartend';
 
     // Erst die Oberfläche freigeben: Der Sync-Motor stoppt und schließt seine Datenbank, dann wird gelöscht.
-    // (Eine noch offene Verbindung würde sich beim Löschen ohnehin selbst schließen.)
+    // Ein kurzer Abgabepunkt genügt: Eine noch offene Verbindung schließt sich beim Löschen ohnehin selbst
+    // (onversionchange), das Löschen wartet dann nur kurz.
     this.abmeldend = true;
     this.setze({ art: 'laedt' });
     try {
-      await new Promise((ok) => setTimeout(ok, FREIGABE_MS));
+      await new Promise((ok) => setTimeout(ok, 0));
       await this.d.loescheDb(vorher.userId);
-      this.d.speicher.entferne(gruppeSchluessel(vorher.userId));
+      this.vergissNutzer();
       const client = await this.d.holeClient();
       // Nur auf diesem Gerät abmelden, die Sitzungen auf anderen Geräten bleiben
       const { error } = await client.auth.signOut({ scope: 'local' });
@@ -282,6 +349,16 @@ function leseGemerkteGruppe(roh: string | null): { id: string; name: string } | 
   try {
     const w = JSON.parse(roh) as { id?: unknown; name?: unknown };
     return typeof w.id === 'string' && typeof w.name === 'string' ? { id: w.id, name: w.name } : null;
+  } catch {
+    return null;
+  }
+}
+
+function leseLetztenNutzer(roh: string | null): { userId: string; email: string } | null {
+  if (roh === null) return null;
+  try {
+    const w = JSON.parse(roh) as { userId?: unknown; email?: unknown };
+    return typeof w.userId === 'string' ? { userId: w.userId, email: typeof w.email === 'string' ? w.email : '' } : null;
   } catch {
     return null;
   }
