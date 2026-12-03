@@ -109,3 +109,11 @@ Quelle: automatische Sichtprüfung am 02.12.2026 auf dem Pages-Build von `11fd52
 
 - Neuer Test `e2e-sync/aussehen.spec.ts`: Konto-Seite (abgemeldet, angemeldet), Sync-Status (synchron, offline), Übernahme-Dialog und Konto-löschen-Dialog (nur geöffnet, nie bestätigt) bei 375 und 1280 px, hell und dunkel. Bilder liegen in `e2e/screenshots/sync-*.png` (git-ignoriert). Geprüft wird außerdem, dass Buttons und Eingabefelder mindestens 44 px hoch sind und es bei 375 px keinen seitlichen Überlauf gibt.
 - Ergebnis nach Durchsicht aller 28 Bilder: keine abgeschnittenen Texte, keine Überlappungen, Kontrast im Dunkelmodus gut, Texte deutsch und im App-Ton. Keine Änderung an CSS oder Komponenten nötig.
+
+## Minors M3, M6, M7, M8, M10 (Review Task 8.1)
+
+- M3: Abmelden blockiert nur bei wartenden Änderungen. Liegen nur abgelehnte im Ausgang, kommt ein ruhiger Hinweis mit „Verwerfen und abmelden“ oder „Abmelden, ohne zu verwerfen“. Im Abgleich-Dialog gibt es „Abgelehnte verwerfen“ (entfernt die Zeilen samt lokalem Eintrag, setzt den Merkpunkt zurück, der Serverstand wird neu geholt). Tests in `konto.test.ts` und `syncPlanAktionen.test.ts`.
+- M6: bewusst nicht umgesetzt. Feste Feiertags-IDs würden mit „Gelöschtes bleibt gelöscht“ kollidieren: Ein später wieder angelegter Feiertag mit gleichem Datum und Namen (Bundesland zurückgewechselt, Neujahr in beiden Ländern) bliebe unsichtbar. Das seltene Doppelt bei gleichzeitigem Wechsel zweier Geräte bleibt, Kommentar in `syncMotor.aendere`.
+- M7: Randfall (Uhr mehr als 24 h falsch, Zeile aus anderem Grund abgelehnt) im Code dokumentiert, kein Eingriff.
+- M8: Hinweise „überholt“ in Spec 6.8, 6.9 und Tabelle 7.
+- M10: `vite.config.ts` importiert `./scripts/csp.ts`, Warnung weg.
