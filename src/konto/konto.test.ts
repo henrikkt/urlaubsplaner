@@ -234,7 +234,7 @@ describe('abmelden', () => {
 
   it('scheitert das Abmelden, bleibt man angemeldet und es wird nichts gelöscht', async () => {
     const b = baueDienst({ sitzung: NUTZER, ausgang: 2 });
-    b.client.auth.signOut.mockResolvedValueOnce({ error: new Error('offline') });
+    b.client.auth.signOut.mockResolvedValueOnce({ error: new Error('offline') as never });
     await b.dienst.starte();
     await expect(b.dienst.abmelden({ trotzWartender: true })).rejects.toThrow('Abmelden hat nicht geklappt');
     expect(b.dienst.zustand.art).toBe('angemeldet');

@@ -124,8 +124,8 @@ function AppInhalt({ zustand, konto }: { zustand: PlanZustand; konto: KontoAnsic
 
   if (!zustand.bereit) {
     return (
-      <div className="laden" role="status">
-        Planung wird geladen …
+      <div className="laden" role={zustand.status === 'fehler' ? 'alert' : 'status'}>
+        {zustand.status === 'fehler' ? (zustand.hinweis ?? 'Die Planung konnte nicht geladen werden.') : 'Planung wird geladen …'}
       </div>
     );
   }

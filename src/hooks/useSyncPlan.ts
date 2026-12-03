@@ -17,6 +17,8 @@ export interface SyncOptionen {
   abmelden?: () => Promise<void> | void;
 }
 
+const FEHLER_OEFFNEN = 'Der lokale Speicher lässt sich nicht öffnen (zum Beispiel im privaten Modus oder bei vollem Speicher). Bitte lade die Seite neu.';
+
 const LEER: SyncStand = {
   bereit: false,
   plan: null,
@@ -38,7 +40,14 @@ export function useSyncPlan(o: SyncOptionen): PlanZustand {
     let abgebrochen = false;
     let aktuell: SyncPlanAktionen | null = null;
     void (async () => {
-      const db = await LokaleSyncDb.oeffne(userId);
+      let db: LokaleSyncDb;
+      try {
+        db = await LokaleSyncDb.oeffne(userId);
+      } catch {
+        // z. B. privater Modus oder voller Speicher: Fehlerzustand statt ewig „Lädt …“
+        if (!abgebrochen) setStand({ ...LEER, status: 'fehler', hinweis: FEHLER_OEFFNEN, sync: { art: 'fehler', grund: 'server', wartend: 0, text: FEHLER_OEFFNEN } });
+        return;
+      }
       if (abgebrochen) {
         db.schliesse();
         return;
