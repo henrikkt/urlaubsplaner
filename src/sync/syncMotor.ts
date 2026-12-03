@@ -159,6 +159,11 @@ export class SyncMotor {
 
   /** Plan vorher/nachher → Änderungen → Zeitstempel → lokal anwenden und in den Ausgang legen */
   async aendere(alt: Plan | null, neu: Plan): Promise<void> {
+    // Feiertage ohne ID bekommen hier zufällige IDs. Feste IDs aus Plan-ID, Datum und Name wären zwar
+    // deterministisch (kein Doppelt bei gleichzeitigem Bundeslandwechsel zweier Geräte), aber Gelöschtes
+    // bleibt beim Zusammenführen gelöscht: Ein später wieder angelegter Feiertag mit gleichem Datum und
+    // Namen (zurück gewechseltes Bundesland, Neujahr in beiden Ländern) bliebe für immer unsichtbar.
+    // Darum bewusst zufällig. Die Übernahme lokaler Pläne nutzt feste IDs, weil dort nichts gelöscht wird.
     const neueFeiertagsId = () => neueId('f');
     const aenderungen = alt ? diffPlan(alt, neu, neueFeiertagsId) : zerlegePlan(neu, neueFeiertagsId);
     await this.schreibeAenderungen(aenderungen);
@@ -368,6 +373,11 @@ export class SyncMotor {
     const antwort = await this.transport.schreibe(neu.liste.map((x) => x.s));
     const grund = new Map(antwort.abgelehnt.map((a) => [a.index, a.grund]));
     const angenommen = neu.liste.filter((_, i) => !grund.has(i));
+    // Bekannter Randfall: Zeilen, die nicht in `angenommen` sind (aus anderem Grund abgelehnt), behalten ihren
+    // Zukunftsstempel, und ihre Felder verlieren lokal gegen den eigenen Stempel, wenn dieselbe Stelle neu
+    // geändert wird. Das tritt nur bei einer Uhr auf, die mehr als 24 h falsch geht, und eine solche Zeile ist
+    // ohnehin abgelehnt (der Nutzer kann sie verwerfen). Ein Eingriff in fremde Stempel birgt mehr Risiko für
+    // die Zusammenführung als der Randfall kostet, darum bleibt es bei dieser Dokumentation.
     // Die gesenkte Uhr erst jetzt sichern, wo der Server die neuen Zeitstempel angenommen hat.
     // Scheitert das Senden, bleibt die Uhr oben, und Änderungen daran haben nie einen kleineren Stempel.
     await this.sperre(async () => {
