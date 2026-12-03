@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { PlanZustand } from '../hooks/usePlan';
 import { istLoeschWort, LOESCH_WORT, MIN_KENNWORT, type KontoAnsicht } from '../konto/konto';
 import { exportiereBackup } from './ExportImport';
@@ -208,7 +208,24 @@ function KontoLoeschen({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZ
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [gesichert, setGesichert] = useState(false);
-  const wartend = zustand.sync && 'wartend' in zustand.sync ? zustand.sync.wartend : 0;
+  // Echter Ausgang aus der Datenbank (wie in Datenschutz), nicht der Anzeigestand des Abgleichs
+  const [ausgang, setAusgang] = useState<{ wartend: number; abgelehnt: number } | null>(null);
+  const zaehleRef = useRef(zustand.ausgangAnzahl);
+  useEffect(() => {
+    zaehleRef.current = zustand.ausgangAnzahl;
+  }, [zustand.ausgangAnzahl]);
+  useEffect(() => {
+    if (!offen) return;
+    let aktuell = true;
+    setAusgang(null);
+    void (zaehleRef.current?.() ?? Promise.resolve({ wartend: 0, abgelehnt: 0 })).then((a) => {
+      if (aktuell) setAusgang(a);
+    });
+    return () => {
+      aktuell = false;
+    };
+  }, [offen]);
+  const wartend = (ausgang?.wartend ?? 0) + (ausgang?.abgelehnt ?? 0);
 
   const schliessen = () => {
     if (laeuft) return;
