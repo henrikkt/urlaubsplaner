@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { neueDb, type TestDb } from './pglite-geruest';
 
@@ -188,26 +189,16 @@ describe('konto_loeschen', () => {
   });
 });
 
-describe('backup_leser', () => {
-  it('sieht alle Zeilen aller Gruppen', async () => {
-    await t.als('backup_leser', async (db) => {
-      const g = await db.query<{ n: number }>('select count(*)::int as n from public.gruppen');
-      const m = await db.query<{ n: number }>('select count(*)::int as n from public.mitglieder');
-      const e = await db.query<{ n: number }>('select count(*)::int as n from public.eintraege');
-      expect(g.rows[0].n).toBe(3);
-      expect(m.rows[0].n).toBe(5);
-      expect(e.rows[0].n).toBe(3);
-    });
+describe('ohne backup_leser (Migration 0002)', () => {
+  it('Rolle und Regeln sind entfernt', async () => {
+    const rolle = await t.db.query("select 1 from pg_roles where rolname = 'backup_leser'");
+    expect(rolle.rows).toHaveLength(0);
+    const regeln = await t.db.query("select 1 from pg_policies where policyname like '%\_backup'");
+    expect(regeln.rows).toHaveLength(0);
   });
 
-  it('kann nicht schreiben und keine Funktionen aufrufen', async () => {
-    await expect(t.als('backup_leser', (db) => db.query('delete from public.eintraege'))).rejects.toThrow(
-      /permission denied/,
-    );
-    await expect(t.als('backup_leser', (db) => db.query(eintrag(GA, 'x')))).rejects.toThrow(/permission denied/);
-    await expect(
-      t.als('backup_leser', (db) => db.query(`select public.sync_schreiben('[]'::jsonb)`)),
-    ).rejects.toThrow(/permission denied/);
+  it('lässt sich wiederholen', async () => {
+    await t.db.exec(readFileSync(new URL('../migrations/0002_ohne_backup_leser.sql', import.meta.url), 'utf8'));
   });
 });
 

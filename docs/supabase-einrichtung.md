@@ -13,7 +13,6 @@ Was du brauchst: ein GitHub-Konto oder eine E-Mail-Adresse für die Anmeldung be
 | Project URL (`https://….supabase.co`) | ja | `.env.local`, später GitHub-Variable |
 | Publishable Key (in älteren Projekten „anon key“) | ja, er ist für den Browser gedacht | `.env.local` |
 | Datenbank-Kennwort | **nie weitergeben** | nur Passwortmanager |
-| Kennwort der Rolle `backup_leser` | **nie weitergeben** | Passwortmanager, später GitHub-Secret |
 | Secret Key / `service_role`-Key | **nie weitergeben, wird gar nicht gebraucht** | nirgends eintragen |
 | Kennwörter der Konten (Eigentümer, Partnerin, test1 bis test3) | **nie weitergeben** | Passwortmanager |
 
@@ -77,17 +76,13 @@ Die Testadressen müssen nicht existieren, es wird nie eine Mail verschickt. `te
 
 Das Skript lässt sich gefahrlos wiederholen.
 
-## 6. Kennwort für die Backup-Rolle setzen
+## 6. Migration 0002 ausführen
+
+Die Server-Backups sind entfallen (Entscheidung vom 02.12.2026). Die erste Migration hatte noch eine Leserolle dafür angelegt. Sie wird jetzt entfernt, ein Kennwort dafür wird **nicht** gesetzt.
 
 1. **SQL Editor**, dann „New query“.
-2. Erzeuge im Passwortmanager ein langes Kennwort (30 Zeichen oder mehr, am besten nur Buchstaben und Ziffern, damit keine Anführungszeichen stören).
-3. Führe aus (Kennwort einsetzen, die Anführungszeichen bleiben stehen):
-
-```sql
-alter role backup_leser with password 'HIER-DAS-KENNWORT';
-```
-
-4. Speichere das Kennwort im Passwortmanager unter „Supabase urlaubsplaner backup_leser“. Schließe die Abfrage danach ungespeichert.
+2. Öffne `supabase/migrations/0002_ohne_backup_leser.sql`, kopiere den Inhalt in den Editor und klicke **Run**.
+3. Der Lauf ist wiederholbar. Meldet er „Success“, ist die Rolle `backup_leser` samt Regeln weg.
 
 ## 7. URL und Schlüssel in `.env.local` eintragen
 
@@ -145,4 +140,4 @@ Prüfung (h) verbraucht das Konto test3. Beim nächsten Lauf meldet das Skript (
 - **(b) FEHLER:** Die Migration lief nicht vollständig. Im Table Editor prüfen, ob überall „RLS enabled“ steht, und melden.
 - **Viele Anfragen scheitern mit „rate limit“:** Ein paar Minuten warten und noch einmal starten.
 - **Exit 2:** `.env.local` fehlt oder hat leere Werte (Schritt 7).
-- **Ein geheimer Wert wurde versehentlich öffentlich:** URL und Publishable Key sind unkritisch. Datenbank-Kennwort, `backup_leser`-Kennwort oder einen Secret Key sofort im Dashboard zurücksetzen (Project Settings, Database bzw. API Keys).
+- **Ein geheimer Wert wurde versehentlich öffentlich:** URL und Publishable Key sind unkritisch. Datenbank-Kennwort oder einen Secret Key sofort im Dashboard zurücksetzen (Project Settings, Database bzw. API Keys).

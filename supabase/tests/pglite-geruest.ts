@@ -5,7 +5,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 
-export type Akteur = string | 'anon' | 'backup_leser';
+export type Akteur = string | 'anon';
 
 export interface TestDb {
   db: PGlite;
@@ -31,15 +31,17 @@ alter default privileges in schema public grant execute on functions to anon, au
 create publication supabase_realtime;
 `;
 
-const MIGRATION = new URL('../migrations/0001_grundlage.sql', import.meta.url);
+const MIGRATIONEN = ['0001_grundlage.sql', '0002_ohne_backup_leser.sql'].map(
+  (name) => new URL('../migrations/' + name, import.meta.url),
+);
 
 export async function neueDb(): Promise<TestDb> {
   const db = new PGlite();
   await db.exec(SUPABASE_GERUEST);
-  await db.exec(readFileSync(MIGRATION, 'utf8'));
+  for (const migration of MIGRATIONEN) await db.exec(readFileSync(migration, 'utf8'));
 
   async function als<T>(akteur: Akteur, fn: (db: PGlite) => Promise<T>): Promise<T> {
-    const rolle = akteur === 'anon' || akteur === 'backup_leser' ? akteur : 'authenticated';
+    const rolle = akteur === 'anon' ? akteur : 'authenticated';
     const sub = rolle === 'authenticated' ? akteur : '';
     await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [sub]);
     await db.exec(`set role ${rolle}`);

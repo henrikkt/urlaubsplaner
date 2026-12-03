@@ -28,6 +28,8 @@ Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer u
 
 ## Nächster Schritt
 
+**Für den Eigentümer:** `supabase/migrations/0002_ohne_backup_leser.sql` im SQL-Editor des Supabase-Projekts ausführen (entfernt die ungenutzte Rolle `backup_leser`; wiederholbar). Danach ist das Projekt auf dem Stand des Branches.
+
 Stand 02.12.2026: Etappen 0–5 fertig und reviewt, Supabase eingerichtet, Kurztest 8/8 OK, Realtime-Test grün.
 Etappe 7 entfällt bis auf den Ping (siehe unten). Nichts gepusht außer dem Backup-Repo.
 
