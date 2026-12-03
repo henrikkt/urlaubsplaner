@@ -60,14 +60,14 @@ function baueClient(o: FakeOptionen = {}) {
   return { client: client as unknown as KontoClient & typeof client, sende: (e: string, s: { user: KontoNutzer } | null) => hoerer?.(e, s) };
 }
 
-function baueDienst(o: FakeOptionen & { ausgang?: number; online?: boolean } = {}, holeClientOverride?: () => Promise<KontoClient>) {
+function baueDienst(o: FakeOptionen & { ausgang?: number; abgelehnt?: number; online?: boolean } = {}, holeClientOverride?: () => Promise<KontoClient>) {
   const { client, sende } = baueClient(o);
   const geloescht: string[] = [];
   const reihenfolge: string[] = [];
   const speicher = new Map<string, string>();
   const d: KontoAbhaengigkeiten = {
     holeClient: holeClientOverride ?? (async () => client),
-    zaehleAusgang: vi.fn(async () => o.ausgang ?? 0),
+    zaehleAusgang: vi.fn(async () => ({ wartend: o.ausgang ?? 0, abgelehnt: o.abgelehnt ?? 0 })),
     loescheDb: vi.fn(async (id: string) => {
       reihenfolge.push('loesche');
       geloescht.push(id);
@@ -200,6 +200,27 @@ describe('abmelden', () => {
     expect(client.auth.signOut).not.toHaveBeenCalled();
     expect(geloescht).toEqual([]);
     expect(dienst.zustand.art).toBe('angemeldet');
+  });
+
+  it('nur abgelehnte Zeilen: meldet nicht ab, sondern gibt „abgelehnt“ zurück', async () => {
+    const { dienst, client, geloescht } = baueDienst({ sitzung: NUTZER, ausgang: 0, abgelehnt: 2 });
+    await dienst.starte();
+    expect(await dienst.abmelden()).toBe('abgelehnt');
+    expect(client.auth.signOut).not.toHaveBeenCalled();
+    expect(geloescht).toEqual([]);
+  });
+
+  it('wartende und abgelehnte Zeilen: wartend hat Vorrang', async () => {
+    const { dienst } = baueDienst({ sitzung: NUTZER, ausgang: 1, abgelehnt: 2 });
+    await dienst.starte();
+    expect(await dienst.abmelden()).toBe('wartend');
+  });
+
+  it('trotzWartender meldet auch bei abgelehnten Zeilen ab', async () => {
+    const { dienst, geloescht } = baueDienst({ sitzung: NUTZER, ausgang: 0, abgelehnt: 2 });
+    await dienst.starte();
+    expect(await dienst.abmelden({ trotzWartender: true })).toBe('ok');
+    expect(geloescht).toEqual(['u-alex']);
   });
 
   it('trotzWartender meldet ab und löscht die DB (erst signOut, dann löschen)', async () => {

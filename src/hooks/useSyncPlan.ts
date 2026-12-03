@@ -110,6 +110,7 @@ export function useSyncPlan(o: SyncOptionen): PlanZustand {
       letzterAbgleich: async () => (await aktionen?.letzterAbgleich()) ?? null,
       ausgangAnzahl: async () => (await aktionen?.ausgangAnzahl()) ?? { wartend: 0, abgelehnt: 0 },
       abgelehnte: async () => (await aktionen?.abgelehnte()) ?? [],
+      verwirfAbgelehnte: async () => (await aktionen?.verwirfAbgelehnte()) ?? 0,
       synchronisiereJetzt: async () => {
         await aktionen?.synchronisiereJetzt();
       },

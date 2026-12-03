@@ -199,6 +199,44 @@ export class LokaleSyncDb {
     await ende;
   }
 
+  /**
+   * Verwirft alle abgelehnten Ausgangszeilen samt den zugehörigen lokalen Einträgen und setzt den Merkpunkt
+   * zurück, sodass der nächste Abgleich den Serverstand dieser Einträge neu holt (das Zusammenführen ist
+   * idempotent, schon bekannte Einträge bleiben unverändert). Alles in einer Transaktion.
+   * Liefert die Zahl der verworfenen Zeilen.
+   */
+  async verwirfAbgelehnte(): Promise<number> {
+    const tx = this.db.transaction(['eintraege', 'ausgang', 'meta'], 'readwrite');
+    const ende = transaktionEnde(tx);
+    try {
+      const zeilen = (await anfrage(tx.objectStore('ausgang').getAll() as IDBRequest<AusgangsEintrag[]>)).filter(
+        (z) => z.abgelehnt !== undefined,
+      );
+      if (zeilen.length === 0) {
+        await ende;
+        return 0;
+      }
+      const eintraege = tx.objectStore('eintraege');
+      for (const z of zeilen) {
+        eintraege.delete(eintragsSchluessel(z.schreibung));
+        if (z.nr !== undefined) tx.objectStore('ausgang').delete(z.nr);
+      }
+      const meta = tx.objectStore('meta');
+      const { meta: alt } = pruefeMeta(await anfrage(meta.get(META_SCHLUESSEL)));
+      meta.put({ ...alt, merkpunkt: 0 }, META_SCHLUESSEL);
+      await ende;
+      return zeilen.length;
+    } catch (fehler) {
+      try {
+        tx.abort();
+      } catch {
+        // Transaktion war schon beendet
+      }
+      await ende.catch(() => undefined);
+      throw fehler;
+    }
+  }
+
   async markiereAbgelehnt(nr: number, grund: string): Promise<void> {
     const tx = this.db.transaction('ausgang', 'readwrite');
     const ende = transaktionEnde(tx);

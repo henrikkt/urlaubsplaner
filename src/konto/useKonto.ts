@@ -8,11 +8,13 @@ import { holeSupabase, SYNC_VERFUEGBAR } from './supabase';
 
 const AUS: KontoZustand = { art: 'aus' };
 
-/** Zahl der noch nicht gesendeten Änderungen, abgelehnte eingeschlossen */
-async function zaehleAusgang(userId: string): Promise<number> {
+/** Noch nicht gesendete und vom Server abgelehnte Änderungen */
+async function zaehleAusgang(userId: string): Promise<{ wartend: number; abgelehnt: number }> {
   const db = await LokaleSyncDb.oeffne(userId);
   try {
-    return (await db.ausgang()).length;
+    const zeilen = await db.ausgang();
+    const abgelehnt = zeilen.filter((z) => z.abgelehnt !== undefined).length;
+    return { wartend: zeilen.length - abgelehnt, abgelehnt };
   } finally {
     db.schliesse();
   }

@@ -18,8 +18,11 @@ export type KontoZustand =
 export interface KontoAktionen {
   /** `null` = angemeldet, sonst ein Fehlertext für die Oberfläche */
   anmelden(email: string, kennwort: string): Promise<string | null>;
-  /** `'wartend'`: Änderungen sind noch nicht gesendet, es wurde NICHT abgemeldet */
-  abmelden(o?: { trotzWartender?: boolean }): Promise<'ok' | 'wartend'>;
+  /**
+   * `'wartend'`: Änderungen sind noch nicht gesendet, es wurde NICHT abgemeldet.
+   * `'abgelehnt'`: nur vom Server abgelehnte Zeilen liegen im Ausgang, es wurde ebenfalls NICHT abgemeldet.
+   */
+  abmelden(o?: { trotzWartender?: boolean }): Promise<'ok' | 'wartend' | 'abgelehnt'>;
   /** `null` = geändert, sonst ein Fehlertext */
   aendereKennwort(neu: string): Promise<string | null>;
   /** Nur mit der Eingabe `LÖSCHEN`; `null` = gelöscht, sonst ein Fehlertext */
@@ -75,8 +78,8 @@ export interface Merkzettel {
 
 export interface KontoAbhaengigkeiten {
   holeClient: () => Promise<KontoClient>;
-  /** Zahl der Einträge im Ausgang dieses Kontos (auch abgelehnte) */
-  zaehleAusgang: (userId: string) => Promise<number>;
+  /** Einträge im Ausgang dieses Kontos: noch zu sendende und vom Server abgelehnte */
+  zaehleAusgang: (userId: string) => Promise<{ wartend: number; abgelehnt: number }>;
   /** Löscht die lokale Sync-Datenbank dieses Kontos */
   loescheDb: (userId: string) => Promise<void>;
   speicher: Merkzettel;
@@ -303,10 +306,15 @@ export class KontoDienst implements KontoAktionen {
     }
   }
 
-  async abmelden(o: { trotzWartender?: boolean } = {}): Promise<'ok' | 'wartend'> {
+  async abmelden(o: { trotzWartender?: boolean } = {}): Promise<'ok' | 'wartend' | 'abgelehnt'> {
     const vorher = this.z;
     if (vorher.art !== 'angemeldet') return 'ok';
-    if (o.trotzWartender !== true && (await this.d.zaehleAusgang(vorher.userId)) > 0) return 'wartend';
+    if (o.trotzWartender !== true) {
+      // Nur Wartendes blockiert hart. Abgelehntes wird nie gesendet und bekommt einen eigenen, ruhigen Hinweis.
+      const { wartend, abgelehnt } = await this.d.zaehleAusgang(vorher.userId);
+      if (wartend > 0) return 'wartend';
+      if (abgelehnt > 0) return 'abgelehnt';
+    }
 
     // Erst die Oberfläche freigeben: Der Sync-Motor stoppt und schließt seine Datenbank, dann wird gelöscht.
     // Ein kurzer Abgabepunkt genügt: Eine noch offene Verbindung schließt sich beim Löschen ohnehin selbst

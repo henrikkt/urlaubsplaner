@@ -138,7 +138,7 @@ function KennwortAendern({ konto }: { konto: KontoAnsicht }) {
 }
 
 function Abmelden({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZustand }) {
-  const [wartend, setWartend] = useState(false);
+  const [blockiert, setBlockiert] = useState<'wartend' | 'abgelehnt' | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const [meldung, setMeldung] = useState<string | null>(null);
 
@@ -147,7 +147,7 @@ function Abmelden({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZustan
     setMeldung(null);
     try {
       const ergebnis = await konto.abmelden({ trotzWartender });
-      setWartend(ergebnis === 'wartend');
+      setBlockiert(ergebnis === 'ok' ? null : ergebnis);
     } catch {
       setMeldung('Das Abmelden hat nicht geklappt. Bitte versuch es noch einmal.');
     } finally {
@@ -161,7 +161,7 @@ function Abmelden({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZustan
     try {
       await zustand.synchronisiereJetzt?.();
       const ergebnis = await konto.abmelden();
-      setWartend(ergebnis === 'wartend');
+      setBlockiert(ergebnis === 'ok' ? null : ergebnis);
       if (ergebnis === 'wartend') setMeldung('Es warten noch Änderungen. Bist du online?');
     } catch {
       setMeldung('Das Abmelden hat nicht geklappt. Bitte versuch es noch einmal.');
@@ -170,7 +170,41 @@ function Abmelden({ konto, zustand }: { konto: KontoAnsicht; zustand: PlanZustan
     }
   };
 
-  if (wartend) {
+  const verwerfenUndAbmelden = async () => {
+    setLaeuft(true);
+    setMeldung(null);
+    try {
+      await zustand.verwirfAbgelehnte?.();
+      const ergebnis = await konto.abmelden();
+      setBlockiert(ergebnis === 'ok' ? null : ergebnis);
+    } catch {
+      setMeldung('Das Abmelden hat nicht geklappt. Bitte versuch es noch einmal.');
+    } finally {
+      setLaeuft(false);
+    }
+  };
+
+  if (blockiert === 'abgelehnt') {
+    return (
+      <div className="hinweis" role="status">
+        <p>
+          <strong>Einige Änderungen wurden vom gemeinsamen Plan nicht angenommen.</strong> Sie werden nie gesendet und
+          bleiben nur auf diesem Gerät. Du kannst sie verwerfen, dann gilt der Stand aus dem gemeinsamen Plan.
+        </p>
+        {meldung && <p>{meldung}</p>}
+        <div className="aktionen">
+          <button type="button" className="btn btn-primaer" disabled={laeuft} onClick={() => void verwerfenUndAbmelden()}>
+            Verwerfen und abmelden
+          </button>
+          <button type="button" className="btn" disabled={laeuft} onClick={() => void versuche(true)}>
+            Abmelden, ohne zu verwerfen
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (blockiert === 'wartend') {
     return (
       <div className="hinweis hinweis-warn" role="alert">
         <p>

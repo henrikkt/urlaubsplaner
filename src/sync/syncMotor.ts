@@ -173,6 +173,19 @@ export class SyncMotor {
     this.anstossen();
   }
 
+  /**
+   * Verwirft abgelehnte Ausgangszeilen: Die lokalen Einträge dazu fallen weg, der Serverstand gilt.
+   * Danach wird sofort abgeglichen und alles neu geholt. Liefert die Zahl der verworfenen Zeilen.
+   */
+  async verwirfAbgelehnte(): Promise<number> {
+    const n = await this.sperre(() => this.db.verwirfAbgelehnte());
+    if (n === 0) return 0;
+    this.meldeDaten(true);
+    await this.setzeRuhezustand();
+    await this.synchronisiereJetzt();
+    return n;
+  }
+
   /** Markiert den Eintrag vom Typ „plan“ als gelöscht (Pläne ohne aktiven Planeintrag verschwinden) */
   async loescheEintraegeVonPlan(planId: string): Promise<void> {
     await this.sperre(() =>

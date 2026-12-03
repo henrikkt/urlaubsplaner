@@ -34,6 +34,8 @@ export interface PlanZustand {
   letzterAbgleich?: () => Promise<string | null>;
   ausgangAnzahl?: () => Promise<{ wartend: number; abgelehnt: number }>;
   abgelehnte?: () => Promise<{ schluessel: string; grund: string }[]>;
+  /** Verwirft abgelehnte Änderungen, der Serverstand gilt dann (nur im Sync-Modus); liefert die Zahl der verworfenen */
+  verwirfAbgelehnte?: () => Promise<number>;
   /** Wurde die Übernahme lokaler Pläne schon angeboten? (nur im Sync-Modus) */
   uebernahmeAngeboten?: () => Promise<boolean>;
   merkeUebernahmeAngeboten?: () => Promise<void>;

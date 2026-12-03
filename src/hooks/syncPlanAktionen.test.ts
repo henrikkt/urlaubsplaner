@@ -321,3 +321,27 @@ describe('SyncPlanAktionen.uebernimm', () => {
     expect(a.allePlaene()).toEqual([]);
   });
 });
+
+describe('SyncPlanAktionen.verwirfAbgelehnte', () => {
+  it('entfernt abgelehnte Zeilen und stellt den Serverstand wieder her', async () => {
+    const { a, db, motor } = await mitPlan();
+    await motor.synchronisiereJetzt();
+    const serverNotiz = a.stand.plan!.bloecke.find((b) => b.id === 'b1')!.notiz;
+    a.aendere((p) => aktualisiereBlock(p, 'b1', { notiz: 'nur lokal' }));
+    await a.fertig();
+    const zeile = (await db.ausgang()).find((z) => z.schreibung.typ === 'block' && z.schreibung.id === 'b1')!;
+    await db.markiereAbgelehnt(zeile.nr!, 'ungültig: Test');
+    expect(a.stand.plan!.bloecke.find((b) => b.id === 'b1')!.notiz).toBe('nur lokal');
+
+    expect(await a.verwirfAbgelehnte()).toBe(1);
+
+    expect(await a.abgelehnte()).toEqual([]);
+    expect(await a.ausgangAnzahl()).toEqual({ wartend: 0, abgelehnt: 0 });
+    expect(a.stand.plan!.bloecke.find((b) => b.id === 'b1')!.notiz).toBe(serverNotiz);
+  });
+
+  it('ohne abgelehnte Zeilen passiert nichts', async () => {
+    const { a } = await mitPlan();
+    expect(await a.verwirfAbgelehnte()).toBe(0);
+  });
+});

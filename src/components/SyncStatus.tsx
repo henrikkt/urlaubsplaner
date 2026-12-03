@@ -30,7 +30,8 @@ export function SyncStatus({ zustand }: { zustand: PlanZustand }) {
   const [abgelehnt, setAbgelehnt] = useState<{ schluessel: string; grund: string }[]>([]);
   const [letzter, setLetzter] = useState<string | null>(null);
   const z = zustand.sync;
-  const { abgelehnte, letzterAbgleich } = zustand;
+  const [verwirft, setVerwirft] = useState(false);
+  const { abgelehnte, letzterAbgleich, verwirfAbgelehnte } = zustand;
 
   // Beim Öffnen und bei jedem neuen Zustand die abgelehnten Einträge neu lesen
   useEffect(() => {
@@ -57,6 +58,17 @@ export function SyncStatus({ zustand }: { zustand: PlanZustand }) {
   const lokalerFehler = zustand.status === 'fehler' && z.art !== 'fehler';
   const anzeige = syncAnzeige(z, lokalerFehler);
   const hilfe = syncHilfe(z);
+
+  const verwerfen = async () => {
+    if (!verwirfAbgelehnte) return;
+    setVerwirft(true);
+    try {
+      await verwirfAbgelehnte();
+      setAbgelehnt([]);
+    } finally {
+      setVerwirft(false);
+    }
+  };
 
   const jetzt = async () => {
     if (!zustand.synchronisiereJetzt) return;
@@ -102,6 +114,14 @@ export function SyncStatus({ zustand }: { zustand: PlanZustand }) {
                 </li>
               ))}
             </ul>
+            {verwirfAbgelehnte && (
+              <>
+                <p>Du kannst sie verwerfen. Dann gilt wieder der Stand aus dem gemeinsamen Plan.</p>
+                <button type="button" className="btn" onClick={() => void verwerfen()} disabled={verwirft}>
+                  {verwirft ? 'Wird verworfen …' : 'Abgelehnte verwerfen'}
+                </button>
+              </>
+            )}
           </>
         )}
         <div className="dialog-fuss">

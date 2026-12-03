@@ -330,6 +330,14 @@ export class SyncPlanAktionen {
       z.abgelehnt === undefined ? [] : [{ schluessel: eintragsSchluessel(z.schreibung), grund: z.abgelehnt }],
     );
 
+  /** Verwirft abgelehnte Änderungen: Der Serverstand gilt dann wieder. Liefert die Zahl der verworfenen. */
+  verwirfAbgelehnte = async (): Promise<number> => {
+    await this.fertig().catch(() => undefined);
+    const n = await this.motor.verwirfAbgelehnte();
+    await this.lade();
+    return n;
+  };
+
   /** Löscht die lokale Datenbank dieses Kontos und meldet ab */
   loescheAlles = async (): Promise<void> => {
     await this.fertig();
