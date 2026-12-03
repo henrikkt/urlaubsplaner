@@ -77,6 +77,16 @@ function mitFestenFeiertagsIds(plan: Plan): Plan {
   };
 }
 
+/**
+ * Ein lokaler Plan, dessen ID in der Gruppe gelöscht ist (Löschmarke am Plan-Eintrag), darf nicht mit der alten
+ * ID zurückkehren, sonst bliebe er unsichtbar. Er wird als Kopie mit fester neuer ID <id>-neu übernommen
+ * (bei jedem Lauf dieselbe ID, ein zweiter Lauf ergänzt also nichts).
+ */
+function ohneGeloeschteIds(lokal: Plan[], gruppe: Plan[], eintraege: Eintrag[]): Plan[] {
+  const geloescht = new Set(eintraege.filter((e) => e.typ === 'plan' && e.geloescht !== null).map((e) => e.plan_id));
+  return lokal.map((p) => (geloescht.has(p.id) && !gruppe.some((g) => g.id === p.id) ? { ...p, id: p.id + '-neu' } : p));
+}
+
 function zielFuer(p: Plan, gruppe: Plan[]): Pick<UebernahmeVorschau, 'art' | 'zielPlanId'> {
   if (gruppe.some((g) => g.id === p.id)) return { art: 'gleiche-id', zielPlanId: p.id };
   const gleichName = gruppe.find((g) => g.name === p.name && g.planungsjahr === p.planungsjahr);
@@ -88,7 +98,7 @@ function zielFuer(p: Plan, gruppe: Plan[]): Pick<UebernahmeVorschau, 'art' | 'zi
  * `eintraege` sind die rohen Einträge der Gruppe samt Löschmarken (damit Gelöschtes nicht als neu zählt).
  */
 export function vorschau(lokal: Plan[], gruppe: Plan[], eintraege: Eintrag[] = []): UebernahmeVorschau[] {
-  return eindeutig(lokal).map((p) => {
+  return ohneGeloeschteIds(eindeutig(lokal), gruppe, eintraege).map((p) => {
     const z = zielFuer(p, gruppe);
     const basis = { planId: p.id, name: p.name, jahr: p.planungsjahr, ...z };
     if (z.art !== 'gleiche-id') return basis;
@@ -217,7 +227,7 @@ export function uebernahmeAenderungen(
   eintraege: Eintrag[] = [],
 ): Aenderung[] {
   const aenderungen: Aenderung[] = [];
-  for (const p of eindeutig(lokal)) {
+  for (const p of ohneGeloeschteIds(eindeutig(lokal), gruppe, eintraege)) {
     const w = wahl[p.id];
     if (w === 'ueberspringen') continue;
     const ziel = zielFuer(p, gruppe);

@@ -291,6 +291,31 @@ describe('gleiche ID, Fix-Runde 1', () => {
     expect(vorschau([plan()], await gruppeVon(g), eintraege)[0].anzahlNeu).toBe(0);
   });
 
+  it('lokaler Plan, dessen ID in der Gruppe gelöscht ist, wird als Kopie mit neuer ID übernommen', async () => {
+    const server = new SpeicherServer(() => zeit);
+    const g = await geraet(server, 'alex');
+    await uebernimm(g, [plan()]);
+    zeit += 1000;
+    await g.motor.loescheEintraegeVonPlan('plan-test');
+    await g.motor.synchronisiereJetzt();
+    expect(await gruppeVon(g)).toHaveLength(0);
+    const eintraege = await g.db.alleEintraege();
+    const v = vorschau([plan()], [], eintraege);
+    expect(v[0].art).toBe('neu');
+    expect(v[0].planId).not.toBe('plan-test');
+    await g.motor.schreibeAenderungen(uebernahmeAenderungen([plan()], [], {}, neueId, eintraege));
+    await g.motor.synchronisiereJetzt();
+    const plaene = await gruppeVon(g);
+    expect(plaene).toHaveLength(1);
+    expect(plaene[0].id).toBe(v[0].planId);
+    expect(plaene[0].bloecke).toHaveLength(plan().bloecke.length);
+    // zweiter Lauf: nichts Neues
+    const anzahl = server.eintraegeVon(GRUPPE).length;
+    await uebernimm(g, [plan()]);
+    expect(server.eintraegeVon(GRUPPE)).toHaveLength(anzahl);
+    expect(await gruppeVon(g)).toHaveLength(1);
+  });
+
   it('eigener legt auch bei gleicher ID eine Kopie an', async () => {
     const server = new SpeicherServer(() => zeit);
     const g = await geraet(server, 'alex');
