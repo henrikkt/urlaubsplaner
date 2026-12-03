@@ -170,11 +170,15 @@ Die bisherige Statusanzeige in der Kopfzeile bekommt neue Zustände: „Synchron
 
 ### 6.8 Abmelden und Konto löschen
 
+> **Teilweise überholt:** Konto löschen läuft über die SQL-Funktion `konto_loeschen()`, nicht über eine Edge Function, und es gibt keine Backups im privaten Repo (siehe Zeile 18 oben und die Abweichung im Plan, Zeile 202). Beim Abmelden blockieren nur wartende Änderungen; abgelehnte bekommen einen eigenen Hinweis und lassen sich verwerfen.
+
 - **Abmelden:** Gibt es nicht gesendete Änderungen, warnt die App und bietet an, erst zu synchronisieren. Danach werden die lokale Sync-Datenbank des Kontos und die Sitzung gelöscht, damit auf geteilten Geräten nichts liegen bleibt. Die lokalen Pläne des Gast-Modus bleiben.
 - **Konto löschen** (unter *Konto*, mit Bestätigung durch Eintippen): eine Supabase Edge Function `konto-loeschen`. Sie prüft das JWT, entfernt die Mitgliedschaft und löscht den Auth-Nutzer mit dem `service_role`-Schlüssel, der nur als Secret der Function hinterlegt ist. **Die Pläne gehören der Gruppe** und bleiben für das andere Mitglied erhalten. Ist man das letzte Mitglied, werden Gruppe und Einträge gelöscht. Danach meldet die App ab, wie oben beschrieben. Vorher bietet sie an, einen JSON-Export zu speichern.
 - Die Datenschutz-Seite erklärt, was wo gespeichert wird: Supabase in Frankfurt, E-Mail-Adresse, Plandaten, Backups im privaten Repo. Es werden keine Mails verschickt.
 
 ### 6.9 Backups
+
+> **Überholt:** Die Server-Backups entfallen (Entscheidung des Eigentümers am 02.12.2026, siehe Zeile 18 oben). Es bleibt nur der Ping gegen das Pausieren. Gesichert wird über „Backup speichern“ in der App.
 
 - **Eigenes privates Repo** `henrikkt/urlaubsplaner-backup` mit eigenem Workflow und eigenen Secrets.
 - Täglich (cron) per GitHub Action: `pg_dump --data-only` der Tabellen `gruppen`, `mitglieder` und `eintraege`. Die Verbindung läuft über eine **eigene Datenbankrolle `backup_leser`** mit LOGIN und nur SELECT. Kein BYPASSRLS, denn das darf die `postgres`-Rolle bei Supabase nicht vergeben. Stattdessen gibt es eigene Lese-Regeln `TO backup_leser USING (true)` auf den drei Tabellen. Der Zugang liegt als Secret im Backup-Repo. Verbunden wird über den **Session-Pooler** (Port 5432, Nutzer `backup_leser.<projekt-ref>`), weil die direkte Verbindung nur über IPv6 erreichbar ist und GitHub-Runner kein IPv6 haben.
@@ -211,7 +215,7 @@ Die bisherige Statusanzeige in der Kopfzeile bekommt neue Zustände: „Synchron
 | 1 | Planschema 4 (IDs für Feiertage). Zerlegung in Einträge und Plan-Ansicht. HLC. TypeScript-Funktion für das Zusammenführen mit Tests. Noch kein Netzwerk. |
 | 2 | **Zuerst zwei kurze Proben** (Wegwerf-Code): (a) Greift RLS in PGlite nach `SET ROLE authenticated` wie in Postgres, auch bei security definer? Wenn nicht, laufen die SQL-Tests gegen die Testgruppe im echten Projekt. (b) Am echten Projekt: Funktioniert der Kennwort-Login für ein Konto, das per „Add user“ mit Auto Confirm angelegt wurde, während die Registrierung abgeschaltet ist? Und scheitert `signUp` dabei wirklich? Danach: Supabase-Migrationen (Tabellen, RLS, `sync_schreiben`, `ping`, Rolle `backup_leser`), Tests mit PGlite, `einrichtung.sql`. **Der Eigentümer legt das Projekt an** (Anleitung in `docs/supabase-einrichtung.md`). Kurztest gegen das echte Projekt. Ping-Workflow gegen das Pausieren. |
 | 3 | Lokale Sync-Datenbank, Ausgang, Sync-Ablauf (Senden, Abrufen, Realtime, mehrere Tabs, Offline), neuer Zweig in `usePlan`. |
-| 4 | Login mit Kennwort, Kennwort ändern, Konto-Seite, Sync-Status, Abmelden, Konto löschen (Edge Function), CSP, Texte auf der Datenschutz-Seite. |
+| 4 | Login mit Kennwort, Kennwort ändern, Konto-Seite, Sync-Status, Abmelden, Konto löschen (Edge Function; **überholt**, siehe 6.8: SQL-Funktion `konto_loeschen()`), CSP, Texte auf der Datenschutz-Seite. |
 | 5 | Übernahme lokaler Pläne ohne doppelte Einträge. |
 | 6 | E2E mit zwei Nutzern einschließlich Offline. Layoutprüfung bei 375 px und Desktop. |
 | 7 | Backup-Repo, Workflow, age-Schlüssel (**Der Eigentümer erzeugt das Schlüsselpaar**), Wiederherstellungstest und README. |
