@@ -315,13 +315,18 @@ export class KontoDienst implements KontoAktionen {
     this.setze({ art: 'laedt' });
     try {
       await new Promise((ok) => setTimeout(ok, 0));
-      await this.d.loescheDb(vorher.userId);
-      this.vergissNutzer();
+      // Erst abmelden, dann löschen: Scheitert das Abmelden, gehen keine (wartenden) Daten verloren.
       const client = await this.d.holeClient();
       // Nur auf diesem Gerät abmelden, die Sitzungen auf anderen Geräten bleiben
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) throw new Error('Abmelden hat nicht geklappt');
+      this.vergissNutzer();
       this.setze({ art: 'gast' });
+      try {
+        await this.d.loescheDb(vorher.userId);
+      } catch {
+        // Man ist schon abgemeldet. Bleibt die lokale Kopie liegen, ist das wie nach einem SIGNED_OUT (siehe oben).
+      }
       return 'ok';
     } catch (e) {
       this.setze(vorher);

@@ -202,12 +202,12 @@ describe('abmelden', () => {
     expect(dienst.zustand.art).toBe('angemeldet');
   });
 
-  it('trotzWartender löscht die DB und meldet ab (erst löschen, dann signOut)', async () => {
+  it('trotzWartender meldet ab und löscht die DB (erst signOut, dann löschen)', async () => {
     const { dienst, geloescht, reihenfolge } = baueDienst({ sitzung: NUTZER, ausgang: 3 });
     await dienst.starte();
     expect(await dienst.abmelden({ trotzWartender: true })).toBe('ok');
     expect(geloescht).toEqual(['u-alex']);
-    expect(reihenfolge).toEqual(['loesche', 'signOut']);
+    expect(reihenfolge).toEqual(['signOut', 'loesche']);
     expect(dienst.zustand).toEqual({ art: 'gast' });
   });
 
@@ -232,12 +232,21 @@ describe('abmelden', () => {
     expect(zaehle.map((z) => z.art)).toEqual(['laedt', 'gast']);
   });
 
-  it('scheitert das Löschen, bleibt man angemeldet und bekommt den Fehler zurück', async () => {
+  it('scheitert das Abmelden, bleibt man angemeldet und es wird nichts gelöscht', async () => {
+    const b = baueDienst({ sitzung: NUTZER, ausgang: 2 });
+    b.client.auth.signOut.mockResolvedValueOnce({ error: new Error('offline') });
+    await b.dienst.starte();
+    await expect(b.dienst.abmelden({ trotzWartender: true })).rejects.toThrow('Abmelden hat nicht geklappt');
+    expect(b.dienst.zustand.art).toBe('angemeldet');
+    expect(b.geloescht).toEqual([]);
+  });
+
+  it('scheitert nur das Löschen der lokalen Kopie, ist man trotzdem abgemeldet', async () => {
     const b = baueDienst({ sitzung: NUTZER });
     (b.d.loescheDb as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('kaputt'));
     await b.dienst.starte();
-    await expect(b.dienst.abmelden()).rejects.toThrow('kaputt');
-    expect(b.dienst.zustand.art).toBe('angemeldet');
+    expect(await b.dienst.abmelden()).toBe('ok');
+    expect(b.dienst.zustand.art).toBe('gast');
   });
 
   it('ohne Anmeldung: nichts zu tun', async () => {
