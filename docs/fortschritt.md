@@ -37,7 +37,8 @@ Etappe 7 entfällt bis auf den Ping (siehe unten). Nichts gepusht außer dem Bac
    (8 Tests Desktop, 2 Handy, ca. 1,3 min; braucht nur test1/test2). Der einzige Fehler lag im Test selbst: Das Abwählen
    der Vorschläge im Assistenten lief mit `.all()` ins Leere. Offen: Screenshots von Konto-Seite und Sync-Status
    (375/1280, hell/dunkel) ansehen, gern im Abschlussreview. test3 braucht nur `supabase:kurztest`.
-2. **Etappe 8:** Abschlussreview des Branches mit Opus (Brief liegt fertig im Ledger: `task-8.1-brief.md`), danach OK des Eigentümers für Push/Merge/Deploy.
+2. **Etappe 8 (Review-Fixes, 03.12.2026): erledigt.** Aus dem Review (Bericht `task-8.1-report.md`): I1 Migration 0002 (Rolle `backup_leser` entfernt, Anleitung angepasst; **im echten Projekt noch auszuführen**), I2 Übernahme gelöschter Plan-IDs als Kopie `<id>-neu`, I3 `npm run test:remote` getrennt von `npm test`, I4 `deploy.yml` reicht `VITE_SUPABASE_URL`/`VITE_SUPABASE_KEY` aus `vars.*` durch, Minors M1 (erst abmelden, dann löschen), M2 (unbekannte Typen), M4 (Konto löschen mit echtem Ausgang), M5 (Fehler beim Öffnen der lokalen DB). Offen: M3, M6, M7, M8, M9, M10, Screenshots von Konto/Sync-Status; für den Deploy die Repo-Variablen setzen (nur mit OK) und 0002 ausführen. Alle Prüfungen grün (705 Tests, 38 E2E Gast, 10 E2E Sync).
+   Ursprünglich: Abschlussreview des Branches mit Opus (Brief liegt fertig im Ledger: `task-8.1-brief.md`), danach OK des Eigentümers für Push/Merge/Deploy.
    Für den Deploy brauchen GitHub Actions `VITE_SUPABASE_URL` und `VITE_SUPABASE_KEY` (Repo-Variablen), sonst
    baut Pages weiter die Gast-Version.
 3. **Um den 10.12.2026:** prüfen, ob das Supabase-Projekt dank Ping noch aktiv ist, und hier eintragen.

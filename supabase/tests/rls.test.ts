@@ -193,7 +193,7 @@ describe('ohne backup_leser (Migration 0002)', () => {
   it('Rolle und Regeln sind entfernt', async () => {
     const rolle = await t.db.query("select 1 from pg_roles where rolname = 'backup_leser'");
     expect(rolle.rows).toHaveLength(0);
-    const regeln = await t.db.query("select 1 from pg_policies where policyname like '%\_backup'");
+    const regeln = await t.db.query("select 1 from pg_policies where policyname like '%_backup'");
     expect(regeln.rows).toHaveLength(0);
   });
 
