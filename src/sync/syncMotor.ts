@@ -430,7 +430,7 @@ export class SyncMotor {
       this.setzeZustand({
         art: 'fehler',
         grund: 'abgelehnt',
-        text: `${abgelehnt.length} Änderung(en) wurden nicht angenommen: ${abgelehnt[0].abgelehnt}`,
+        text: `${abgelehnt.length === 1 ? '1 Änderung wurde' : `${abgelehnt.length} Änderungen wurden`} nicht angenommen: ${abgelehnt[0].abgelehnt}`,
         wartend,
       });
     } else if (this.uhrText) {

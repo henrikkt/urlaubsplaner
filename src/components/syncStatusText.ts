@@ -21,7 +21,7 @@ export function syncAnzeige(z: SyncZustand, lokalerFehler = false): SyncAnzeige 
     case 'laeuft':
       return { text: 'Wird synchronisiert …', ton: 'laeuft' };
     case 'offline':
-      return { text: `Offline – ${z.wartend} Änderung(en) warten`, ton: 'offline' };
+      return { text: z.wartend === 1 ? 'Offline – 1 Änderung wartet' : `Offline – ${z.wartend} Änderungen warten`, ton: 'offline' };
     case 'fehler':
       return z.grund === 'server'
         ? { text: 'Server nicht erreichbar', ton: 'fehler' }

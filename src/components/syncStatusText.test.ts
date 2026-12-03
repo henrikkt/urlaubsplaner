@@ -7,7 +7,7 @@ describe('syncAnzeige', () => {
     const faelle: [SyncZustand, string][] = [
       [{ art: 'synchron', letzter: '2026-12-02T10:00:00Z' }, 'Synchron ✓'],
       [{ art: 'laeuft' }, 'Wird synchronisiert …'],
-      [{ art: 'offline', wartend: 3 }, 'Offline – 3 Änderung(en) warten'],
+      [{ art: 'offline', wartend: 3 }, 'Offline – 3 Änderungen warten'],
       [{ art: 'fehler', grund: 'server', text: 'x', wartend: 1 }, 'Server nicht erreichbar'],
       [{ art: 'fehler', grund: 'anmeldung', text: 'x', wartend: 0 }, 'Nicht synchronisiert – Details'],
       [{ art: 'fehler', grund: 'abgelehnt', text: 'x', wartend: 0 }, 'Nicht synchronisiert – Details'],
@@ -20,7 +20,7 @@ describe('syncAnzeige', () => {
     const a = syncAnzeige({ art: 'synchron', letzter: '2026-12-02T10:00:00Z' }, true);
     expect(a).toEqual({ text: 'Nicht synchronisiert – Details', ton: 'warn' });
     expect(syncAnzeige({ art: 'laeuft' }, true).text).toBe('Nicht synchronisiert – Details');
-    expect(syncAnzeige({ art: 'offline', wartend: 1 }, true).text).toBe('Offline – 1 Änderung(en) warten');
+    expect(syncAnzeige({ art: 'offline', wartend: 1 }, true).text).toBe('Offline – 1 Änderung wartet');
     expect(syncAnzeige({ art: 'fehler', grund: 'server', text: '', wartend: 0 }, true).text).toBe('Server nicht erreichbar');
     expect(syncKategorie({ art: 'offline', wartend: 5 })).toBe('Offline');
   });

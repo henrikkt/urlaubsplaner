@@ -20,7 +20,7 @@ export const JAHR = new Date().getFullYear() + 1;
 
 /** Texte der Sync-Anzeige (siehe src/components/syncStatusText.ts) */
 export const SYNCHRON = 'Synchron ✓';
-export const offlineText = (n: number) => `Offline – ${n} Änderung(en) warten`;
+export const offlineText = (n: number) => (n === 1 ? 'Offline – 1 Änderung wartet' : `Offline – ${n} Änderungen warten`);
 
 /** Testgruppe `__test__` als test1 leeren (test3 wird vom Kurztest gelöscht, deshalb nie benutzen) */
 export async function leereTestgruppe(): Promise<void> {
