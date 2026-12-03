@@ -28,10 +28,16 @@ Aufgabe 2.1 (Probe): PGlite 0.6.1 unterstützt RLS, SET ROLE, security definer u
 
 ## Nächster Schritt
 
-**Für den Eigentümer:** `supabase/migrations/0002_ohne_backup_leser.sql` im SQL-Editor des Supabase-Projekts ausführen (entfernt die ungenutzte Rolle `backup_leser`; wiederholbar). Danach ist das Projekt auf dem Stand des Branches.
+**Live seit 03.12.2026:** Branch per Fast-Forward nach `main` gemergt (79b7fe6), Deploy grün. Live-CSP erlaubt genau
+`https://` und `wss://` des Supabase-Projekts, das Bundle enthält Sync. Repo-Variablen `VITE_SUPABASE_URL` und
+`VITE_SUPABASE_KEY` sind gesetzt.
+
+**Offen für den Eigentümer:** `supabase/migrations/0002_ohne_backup_leser.sql` im SQL-Editor ausführen (die erste
+Fassung scheiterte an `drop owned by`; die korrigierte entzieht die Rechte gezielt). Ein Login auf der Live-Seite
+von Hand ausprobieren. Um den 10.12.2026 prüfen, ob das Projekt dank Ping aktiv bleibt.
 
 Stand 02.12.2026: Etappen 0–5 fertig und reviewt, Supabase eingerichtet, Kurztest 8/8 OK, Realtime-Test grün.
-Etappe 7 entfällt bis auf den Ping (siehe unten). Nichts gepusht außer dem Backup-Repo.
+Etappe 7 entfällt bis auf den Ping (siehe unten).
 
 1. **Etappe 6 (Aufgabe 6.1): erledigt am 02.12.2026.** `npm run test:e2e:sync` gegen das echte Projekt: 10/10 grün
    (8 Tests Desktop, 2 Handy, ca. 1,3 min; braucht nur test1/test2). Der einzige Fehler lag im Test selbst: Das Abwählen
