@@ -2,7 +2,7 @@ import { loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import { erzeugeCsp } from './scripts/csp';
+import { erzeugeCsp } from './scripts/csp.ts';
 
 const PORT = Number(process.env.PORT ?? 3027);
 
