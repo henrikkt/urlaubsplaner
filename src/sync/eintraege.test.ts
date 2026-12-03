@@ -63,6 +63,16 @@ function finde(eintraege: Eintrag[], typ: Eintrag['typ'], id: string): Eintrag {
 }
 
 describe('Plan zerlegen und zusammensetzen', () => {
+  it('unbekannte Eintragstypen (aus einer späteren Version) werden übersprungen, ohne zu werfen', () => {
+    const plan = testplan();
+    const eintraege = zuEintraegen(zerlegePlan(plan, zaehler()));
+    const fremd = { plan_id: plan.id, typ: 'zukunft', id: 'z1', daten: { x: 1 }, zeiten: {}, geloescht: null } as unknown as Eintrag;
+    const { plaene, hinweise } = setzePlaeneZusammen([...eintraege, fremd], {});
+    expect(plaene).toHaveLength(1);
+    expect(hinweise).toEqual([]);
+    expect(ohneFeiertagsIds(plaene[0])).toEqual(plan);
+  });
+
   it('rundreise ohne verlust', () => {
     const plan = testplan();
     const { plaene, hinweise } = setzePlaeneZusammen(zuEintraegen(zerlegePlan(plan, zaehler())), {

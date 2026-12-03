@@ -32,7 +32,7 @@ const istSichtbar = () => typeof document === 'undefined' || document.visibility
 
 /** Prüft den zusammengeführten Eintrag; liefert den Grund oder null, wenn er gültig ist */
 function pruefeEintrag(e: Eintrag): string | null {
-  if (e.geloescht !== null) return null;
+  if (e.geloescht !== null || !(e.typ in eintragSchemas)) return null;
   const idOk = eintragIdSchemas[e.typ].safeParse(e.id);
   const daten = eintragSchemas[e.typ].safeParse(e.daten);
   const probleme = [

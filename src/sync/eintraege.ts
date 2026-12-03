@@ -162,6 +162,8 @@ function pruefeEintraege(eintraege: Eintrag[]) {
   let ungueltig = 0;
   for (const e of eintraege) {
     if (e.geloescht !== null) continue;
+    // Unbekannter Typ (aus einer späteren Version): überspringen, nicht werfen
+    if (!(e.typ in eintragSchemas)) continue;
     const daten = eintragSchemas[e.typ].safeParse(e.daten);
     if (!daten.success || !eintragIdSchemas[e.typ].safeParse(e.id).success) {
       ungueltig++;
