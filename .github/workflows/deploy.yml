@@ -44,6 +44,9 @@ jobs:
         env:
           # z. B. "/urlaubsplaner/" – folgt automatisch dem Repository-Namen
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          # Repository-Variablen (öffentliche Werte). Nicht gesetzt = leer = reiner Gast-Build ohne Sync.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
 
       - name: Artefakt hochladen
         uses: actions/upload-pages-artifact@v5
