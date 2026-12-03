@@ -13,6 +13,7 @@ Das Repo ist **öffentlich**. Code, Kommentare und Oberflächentexte sind deutsc
 
 - `npm run dev:browser` – Entwicklung nur im Browser
 - `npm run typecheck`, `npm run lint` (Oxlint), `npm test` (Vitest)
+- `npm run test:remote` – Remote-Test gegen das echte Supabase-Projekt (Realtime, flaky, nicht Teil von `npm test`; liest `.env.local`)
 - `npm run build:pages` – Build für GitHub Pages
 - `npm run test:e2e` – Playwright mit Edge; vorher **immer** `npm run build:pages`, Port 4173 muss frei sein
 - Vite lädt **keine** `.env`-Dateien (`envDir: false`): `build:pages` und Gast-E2E sind immer ohne Supabase.

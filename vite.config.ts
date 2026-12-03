@@ -1,6 +1,6 @@
 import { loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { erzeugeCsp } from './scripts/csp';
 
@@ -126,6 +126,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'node',
       include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'scripts/**/*.test.ts', 'supabase/**/*.test.ts'],
+      // Remote-Tests (echtes Supabase-Projekt, Realtime, flaky) laufen nur über `npm run test:remote`
+      exclude: [...configDefaults.exclude, ...(process.argv.some((a) => a.includes('.remote.test')) ? [] : ['**/*.remote.test.ts'])],
     },
   };
 });
