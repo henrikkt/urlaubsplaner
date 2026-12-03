@@ -98,3 +98,8 @@ Quelle: automatische Sichtprüfung am 02.12.2026 auf dem Pages-Build von `11fd52
 | Niedrig | „Speicher-Status“ ist unverständlich formuliert. | Datenschutz | klein | **P1** (mit der Überarbeitung der Seite) |
 | Niedrig | 372 Tab-Stopps im Kalender (= Audit S3) | Kalender | mittel | später |
 
+
+## Sync-Oberfläche angesehen (Aussehen-Test)
+
+- Neuer Test `e2e-sync/aussehen.spec.ts`: Konto-Seite (abgemeldet, angemeldet), Sync-Status (synchron, offline), Übernahme-Dialog und Konto-löschen-Dialog (nur geöffnet, nie bestätigt) bei 375 und 1280 px, hell und dunkel. Bilder liegen in `e2e/screenshots/sync-*.png` (git-ignoriert). Geprüft wird außerdem, dass Buttons und Eingabefelder mindestens 44 px hoch sind und es bei 375 px keinen seitlichen Überlauf gibt.
+- Ergebnis nach Durchsicht aller 28 Bilder: keine abgeschnittenen Texte, keine Überlappungen, Kontrast im Dunkelmodus gut, Texte deutsch und im App-Ton. Keine Änderung an CSS oder Komponenten nötig.
