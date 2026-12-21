@@ -29,7 +29,7 @@
     "supabase:kurztest": "node scripts/supabase-kurztest.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0",
+    "@supabase/supabase-js": "^2.120.1",
     "express": "^5.3.0",
     "idb-keyval": "^6.3.0",
     "react": "^19.3.1",
